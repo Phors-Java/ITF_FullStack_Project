@@ -1,35 +1,61 @@
-import RepairsPage from './features/repairs/RepairsPage'
-import UsersPage from './features/users/UsersPage'
+import BackupPage from './features/backup/BackupPage'
+import ReportsPage from './features/reports/ReportsPage'
 import { useEffect, useState } from 'react'
 import Login from './features/auth/Login'
+import UsersPage from './features/users/UsersPage'
+import RepairsPage from './features/repairs/RepairsPage'
+import CrudPage from './shared/components/CrudPage'
 import { api } from './shared/api/client'
+
+const n = (name, label, step) => ({ name, label, type: 'number', step })
+const qty = [n('qty_total', 'Total'), n('qty_broken', 'Broken'), { name: 'note', label: 'Note' }]
+const pages = {
+  Equipment: { resource: 'equipment', fields: [{ name: 'floor', label: 'Floor' }, { name: 'name', label: 'Equipment' }, ...qty] },
+  Labs: { resource: 'labs', fields: [{ name: 'lab', label: 'Lab', options: ['LAB1', 'LAB2'] }, { name: 'item', label: 'Item', options: ['student_pc', 'teacher_pc', 'chair'] }, ...qty] },
+  Speed: { resource: 'speed', fields: [{ name: 'floor', label: 'Floor' }, n('download_mbps', 'Download Mbps', '0.01'), n('upload_mbps', 'Upload Mbps', '0.01'), n('ping_ms', 'Ping ms'), { name: 'measured_at', label: 'Measured at', type: 'datetime-local' }, { name: 'note', label: 'Note' }] },
+}
 
 export default function App() {
   const [user, setUser] = useState(null)
+  const [tab, setTab] = useState('Repairs')
   const [loading, setLoading] = useState(!!localStorage.getItem('token'))
+  const me = () => api('/auth/me').then(setUser)
 
   useEffect(() => {
-    if (!localStorage.getItem('token')) return
-    api('/auth/me').then(setUser).catch(() => {}).finally(() => setLoading(false))
+    if (localStorage.getItem('token')) me().catch(() => {}).finally(() => setLoading(false))
   }, [])
 
   async function logout() {
     await api('/auth/logout', { method: 'POST' }).catch(() => {})
     localStorage.removeItem('token')
     setUser(null)
+    setTab('Repairs')
   }
 
   if (loading) return <p className="text-center mt-5">Loading...</p>
-  if (!user) return <Login onLogin={() => api('/auth/me').then(setUser)} />
+  if (!user) return <Login onLogin={me} />
+
+  const has = role => user.roles?.some(r => r.name === role)
+  const tabs = ['Repairs', 'Reports', ...Object.keys(pages), ...(has('admin') ? ['Users', 'Backups'] : [])]
 
   return (
     <div className="container py-4">
-      <div className="d-flex justify-content-between align-items-center">
+      <div className="d-flex justify-content-between align-items-center mb-3">
         <h4>Welcome, {user.name}</h4>
         <button className="btn btn-outline-danger" onClick={logout}>Sign out</button>
       </div>
-      <RepairsPage user={user} />
-      {user.roles?.some(r => r.name === 'admin') && <UsersPage me={user} />}
+      <ul className="nav nav-tabs">
+        {tabs.map(t => (
+          <li className="nav-item" key={t}>
+            <button className={`nav-link ${tab === t ? 'active' : ''}`} onClick={() => setTab(t)}>{t}</button>
+          </li>
+        ))}
+      </ul>
+      {tab === 'Repairs' && <RepairsPage user={user} />}
+      {tab === 'Reports' && <ReportsPage />}
+      {tab === 'Backups' && <BackupPage />}
+      {tab === 'Users' && <UsersPage me={user} />}
+      {pages[tab] && <CrudPage key={tab} title={tab} canEdit={has('admin') || has('technician')} {...pages[tab]} />}
     </div>
   )
 }

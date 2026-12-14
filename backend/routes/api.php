@@ -32,3 +32,47 @@ Route::prefix('v1/repairs')->middleware(['auth:sanctum', \App\Http\Middleware\En
     Route::patch('{ticket}/complete', [$c, 'complete']);
     Route::patch('{ticket}/return', [$c, 'giveBack']);
 });
+Route::prefix('v1/data/{resource}')->middleware(['auth:sanctum', \App\Http\Middleware\EnsureUserIsActive::class])->group(function () {
+    $c = \App\Modules\Assets\Controllers\DataController::class;
+    Route::get('/', [$c, 'index']);
+    Route::post('/', [$c, 'store']);
+    Route::put('{id}', [$c, 'update']);
+});
+Route::get('v1/reports', function (\Illuminate\Http\Request $r) {
+    foreach (['repairs', 'assets', 'labs', 'speed_logs'] as $m) {
+        abort_unless($r->user()->hasPermission("$m.view"), 403);
+    }
+    $r->validate(['from' => 'nullable|date', 'to' => 'nullable|date']);
+    $db = fn ($table) => \Illuminate\Support\Facades\DB::table($table);
+    $period = fn ($q, $column) => $q
+        ->when($r->query('from'), fn ($q, $d) => $q->whereDate($column, '>=', $d))
+        ->when($r->query('to'), fn ($q, $d) => $q->whereDate($column, '<=', $d));
+    $sum = 'SUM(qty_total) total, SUM(qty_broken) broken, SUM(qty_total - qty_broken) working';
+
+    return [
+        'Equipment by floor' => $db('equipment')->selectRaw("floor, name, $sum")->groupBy('floor', 'name')->orderBy('floor')->get(),
+        'Lab status' => $db('lab_items')->selectRaw("lab, item, $sum")->groupBy('lab', 'item')->orderBy('lab')->get(),
+        'Repairs' => $period($db('repair_tickets'), 'received_at')->selectRaw('requester_type, status, COUNT(*) total')->groupBy('requester_type', 'status')->get(),
+        'Internet speed (average)' => $period($db('speed_logs'), 'measured_at')->selectRaw('floor, COUNT(*) tests, ROUND(AVG(download_mbps), 2) download, ROUND(AVG(upload_mbps), 2) upload, ROUND(AVG(ping_ms)) ping')->groupBy('floor')->get(),
+    ];
+})->middleware(['auth:sanctum', \App\Http\Middleware\EnsureUserIsActive::class]);
+Route::prefix('v1/backups')->middleware(['auth:sanctum', \App\Http\Middleware\EnsureUserIsActive::class])->group(function () {
+    $admin = fn ($r) => abort_unless($r->user()->hasRole('admin'), 403);
+
+    Route::get('/', function (\Illuminate\Http\Request $r) use ($admin) {
+        $admin($r);
+        return collect(glob(storage_path('app/backups/*.sql')))->sortDesc()->values()
+            ->map(fn ($f) => ['name' => basename($f), 'size_kb' => round(filesize($f) / 1024, 1)]);
+    });
+    Route::post('/', function (\Illuminate\Http\Request $r) use ($admin) {
+        $admin($r);
+        return ['name' => \App\Modules\Backup\Services\BackupService::run($r->user()->id)];
+    });
+    Route::get('{name}', function (\Illuminate\Http\Request $r, string $name) use ($admin) {
+        $admin($r);
+        $path = storage_path("app/backups/$name");
+        abort_unless(is_file($path), 404);
+        \App\Models\AuditLog::record('backup_downloaded', $r->user()->id, null, null, ['file' => $name]);
+        return response()->download($path);
+    })->where('name', 'backup_[0-9_]+\.sql');
+});
