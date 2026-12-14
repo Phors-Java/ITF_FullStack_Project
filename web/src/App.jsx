@@ -1,3 +1,4 @@
+import AuditPage from './features/audit/AuditPage'
 import UserAdmin from './features/users/UserAdmin'
 import { tr, lang, switchLang } from './shared/i18n'
 import Reminders from './features/events/Reminders'
@@ -41,7 +42,7 @@ export default function App() {
   if (!user) return <Login onLogin={me} />
 
   const has = role => user.roles?.some(r => r.name === role)
-  const tabs = ['Repairs', 'Reports', ...Object.keys(pages), ...(has('admin') ? ['Users', 'Backups'] : [])]
+  const tabs = ['Repairs', 'Reports', ...Object.keys(pages), ...(has('admin') ? ['Users', 'Backups', 'Audit'] : [])]
   tabs.push('Settings')
 
   return (
@@ -62,6 +63,7 @@ export default function App() {
       {tab === 'Reports' && <ReportsPage />}
       {tab === 'Backups' && <BackupPage />}
       {tab === 'Settings' && <SettingsPage user={user} />}
+      {tab === 'Audit' && <AuditPage />}
       {tab === 'Users' && <UserAdmin me={user} />}
       {pages[tab] && <CrudPage key={tab} title={tab} canEdit={has('admin') || has('technician')} {...pages[tab]} />}
     </div>
