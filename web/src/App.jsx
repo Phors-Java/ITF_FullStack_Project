@@ -1,3 +1,4 @@
+import SettingsPage from './features/settings/SettingsPage'
 import BackupPage from './features/backup/BackupPage'
 import ReportsPage from './features/reports/ReportsPage'
 import { useEffect, useState } from 'react'
@@ -37,6 +38,7 @@ export default function App() {
 
   const has = role => user.roles?.some(r => r.name === role)
   const tabs = ['Repairs', 'Reports', ...Object.keys(pages), ...(has('admin') ? ['Users', 'Backups'] : [])]
+  tabs.push('Settings')
 
   return (
     <div className="container py-4">
@@ -54,6 +56,7 @@ export default function App() {
       {tab === 'Repairs' && <RepairsPage user={user} />}
       {tab === 'Reports' && <ReportsPage />}
       {tab === 'Backups' && <BackupPage />}
+      {tab === 'Settings' && <SettingsPage user={user} />}
       {tab === 'Users' && <UsersPage me={user} />}
       {pages[tab] && <CrudPage key={tab} title={tab} canEdit={has('admin') || has('technician')} {...pages[tab]} />}
     </div>

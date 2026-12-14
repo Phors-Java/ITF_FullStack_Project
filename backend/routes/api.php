@@ -76,3 +76,26 @@ Route::prefix('v1/backups')->middleware(['auth:sanctum', \App\Http\Middleware\En
         return response()->download($path);
     })->where('name', 'backup_[0-9_]+\.sql');
 });
+Route::middleware(['auth:sanctum', \App\Http\Middleware\EnsureUserIsActive::class])->group(function () {
+    Route::patch('v1/password', function (\Illuminate\Http\Request $r) {
+        $data = $r->validate([
+            'current_password' => 'required|current_password:sanctum',
+            'password' => 'required|string|min:8|confirmed|different:current_password',
+        ]);
+        $user = $r->user();
+        $user->forceFill(['password' => \Illuminate\Support\Facades\Hash::make($data['password'])])->save();
+        $user->tokens()->where('id', '!=', $user->currentAccessToken()->id)->delete();
+        \App\Models\AuditLog::record('password_changed', $user->id);
+        return ['message' => 'Password changed'];
+    });
+
+    Route::patch('v1/users/{user}/password', function (\Illuminate\Http\Request $r, \App\Models\User $user) {
+        abort_unless($r->user()->hasRole('admin'), 403);
+        abort_if($user->is($r->user()), 422, 'Use Change password for your own account');
+        $data = $r->validate(['password' => 'required|string|min:8']);
+        $user->forceFill(['password' => \Illuminate\Support\Facades\Hash::make($data['password'])])->save();
+        $user->tokens()->delete();
+        \App\Models\AuditLog::record('password_reset', $r->user()->id, $user);
+        return ['message' => 'Password reset'];
+    })->whereNumber('user');
+});
