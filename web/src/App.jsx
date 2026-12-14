@@ -1,3 +1,4 @@
+import UserAdmin from './features/users/UserAdmin'
 import { tr, lang, switchLang } from './shared/i18n'
 import Reminders from './features/events/Reminders'
 import SettingsPage from './features/settings/SettingsPage'
@@ -61,7 +62,7 @@ export default function App() {
       {tab === 'Reports' && <ReportsPage />}
       {tab === 'Backups' && <BackupPage />}
       {tab === 'Settings' && <SettingsPage user={user} />}
-      {tab === 'Users' && <UsersPage me={user} />}
+      {tab === 'Users' && <UserAdmin me={user} />}
       {pages[tab] && <CrudPage key={tab} title={tab} canEdit={has('admin') || has('technician')} {...pages[tab]} />}
     </div>
   )

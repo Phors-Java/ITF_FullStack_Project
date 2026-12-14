@@ -99,3 +99,45 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\EnsureUserIsActive::clas
         return ['message' => 'Password reset'];
     })->whereNumber('user');
 });
+Route::middleware(['auth:sanctum', \App\Http\Middleware\EnsureUserIsActive::class])->group(function () {
+    $admin = fn ($r) => abort_unless($r->user()->hasRole('admin'), 403);
+
+    Route::get('v1/roles', function (\Illuminate\Http\Request $r) use ($admin) {
+        $admin($r);
+        return ['roles' => \App\Models\Role::with('permissions')->get(), 'permissions' => \App\Models\Permission::orderBy('name')->pluck('name')];
+    });
+
+    Route::post('v1/users', function (\Illuminate\Http\Request $r) use ($admin) {
+        $admin($r);
+        $data = $r->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|unique:users,email',
+            'password' => 'required|string|min:8',
+            'role' => 'required|exists:roles,name',
+        ]);
+        $user = \App\Models\User::create(['name' => $data['name'], 'email' => $data['email'], 'password' => \Illuminate\Support\Facades\Hash::make($data['password'])]);
+        $user->roles()->sync(\App\Models\Role::where('name', $data['role'])->pluck('id'));
+        \App\Models\AuditLog::record('user_created', $r->user()->id, $user, null, ['email' => $user->email, 'role' => $data['role']]);
+        return response()->json($user, 201);
+    });
+
+    Route::patch('v1/users/{user}/role', function (\Illuminate\Http\Request $r, \App\Models\User $user) use ($admin) {
+        $admin($r);
+        abort_if($user->is($r->user()), 422, 'You cannot change your own role');
+        $data = $r->validate(['role' => 'required|exists:roles,name']);
+        $old = $user->roles()->pluck('name')->all();
+        $user->roles()->sync(\App\Models\Role::where('name', $data['role'])->pluck('id'));
+        \App\Models\AuditLog::record('role_changed', $r->user()->id, $user, ['roles' => $old], ['roles' => [$data['role']]]);
+        return $user->load('roles');
+    });
+
+    Route::put('v1/roles/{role}/permissions', function (\Illuminate\Http\Request $r, \App\Models\Role $role) use ($admin) {
+        $admin($r);
+        abort_if($role->name === 'admin', 422, 'Admin always has full access');
+        $data = $r->validate(['permissions' => 'present|array', 'permissions.*' => 'exists:permissions,name']);
+        $old = $role->permissions()->pluck('name')->all();
+        $role->permissions()->sync(\App\Models\Permission::whereIn('name', $data['permissions'])->pluck('id'));
+        \App\Models\AuditLog::record('permissions_updated', $r->user()->id, $role, ['permissions' => $old], $data);
+        return $role->load('permissions');
+    });
+});
