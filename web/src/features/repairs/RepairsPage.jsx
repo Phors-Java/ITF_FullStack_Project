@@ -1,3 +1,4 @@
+import { tr } from '../../shared/i18n'
 import { useEffect, useState } from 'react'
 import { api } from '../../shared/api/client'
 
@@ -33,13 +34,13 @@ export default function RepairsPage({ user }) {
 
   const input = (name, label, type = 'text', required = false) => (
     <div className="col-md-3">
-      <label className="form-label small mb-0">{label}</label>
+      <label className="form-label small mb-0">{tr(label)}</label>
       <input className="form-control" type={type} required={required} value={form[name]} onChange={e => setForm({ ...form, [name]: e.target.value })} />
     </div>
   )
   const select = (name, label, options) => (
     <div className="col-md-3">
-      <label className="form-label small mb-0">{label}</label>
+      <label className="form-label small mb-0">{tr(label)}</label>
       <select className="form-select" required value={form[name]} onChange={e => setForm({ ...form, [name]: e.target.value })}>
         <option value="" disabled>Select</option>
         {options.map(o => <option key={o} value={o}>{o}</option>)}
@@ -49,7 +50,7 @@ export default function RepairsPage({ user }) {
 
   return (
     <div className="mt-4">
-      <h5>Repair Tickets</h5>
+      <h5>{tr('Repair Tickets')}</h5>
       {error && <div className="alert alert-danger">{error}</div>}
       {canEdit && (
         <form onSubmit={submit} className="row g-2 mb-3">
@@ -63,12 +64,12 @@ export default function RepairsPage({ user }) {
           {input('item_name', 'Item / Computer', 'text', true)}
           {input('issue', 'Issue', 'text', true)}
           {input('received_at', student ? 'Date brought in' : 'Repair date', 'date', true)}
-          <div className="col-12"><button className="btn btn-primary">Add ticket</button></div>
+          <div className="col-12"><button className="btn btn-primary">{tr('Add ticket')}</button></div>
         </form>
       )}
       <div className="table-responsive">
         <table className="table table-sm align-middle">
-          <thead><tr><th>#</th><th>Type</th><th>Name</th><th>Item</th><th>Issue</th><th>Date in</th><th>Status</th><th>Returned</th><th></th></tr></thead>
+          <thead><tr><th>#</th><th>{tr('Type')}</th><th>{tr('Name')}</th><th>{tr('Item')}</th><th>{tr('Issue')}</th><th>{tr('Date in')}</th><th>{tr('Status')}</th><th>{tr('Returned')}</th><th></th></tr></thead>
           <tbody>
             {rows.map(t => (
               <tr key={t.id}>
@@ -76,8 +77,8 @@ export default function RepairsPage({ user }) {
                 <td><span className={`badge ${t.status === 'completed' ? 'bg-success' : 'bg-warning text-dark'}`}>{t.status}</span></td>
                 <td>{t.returned_at || '-'}</td>
                 <td>
-                  {canEdit && t.status === 'pending' && <button className="btn btn-sm btn-outline-success" onClick={() => send(`/repairs/${t.id}/complete`, 'PATCH')}>Complete</button>}
-                  {canEdit && t.status === 'completed' && !t.returned_at && t.requester_type === 'student' && <button className="btn btn-sm btn-outline-primary" onClick={() => send(`/repairs/${t.id}/return`, 'PATCH')}>Returned</button>}
+                  {canEdit && t.status === 'pending' && <button className="btn btn-sm btn-outline-success" onClick={() => send(`/repairs/${t.id}/complete`, 'PATCH')}>{tr('Complete')}</button>}
+                  {canEdit && t.status === 'completed' && !t.returned_at && t.requester_type === 'student' && <button className="btn btn-sm btn-outline-primary" onClick={() => send(`/repairs/${t.id}/return`, 'PATCH')}>{tr('Returned')}</button>}
                 </td>
               </tr>
             ))}

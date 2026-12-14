@@ -1,3 +1,4 @@
+import { tr, lang, switchLang } from './shared/i18n'
 import Reminders from './features/events/Reminders'
 import SettingsPage from './features/settings/SettingsPage'
 import BackupPage from './features/backup/BackupPage'
@@ -45,14 +46,14 @@ export default function App() {
   return (
     <div className="container py-4">
       <div className="d-flex justify-content-between align-items-center mb-3">
-        <h4>Welcome, {user.name}</h4>
-        <button className="btn btn-outline-danger" onClick={logout}>Sign out</button>
+        <h4>{tr('Welcome')}, {user.name}</h4>
+        <div><button className="btn btn-outline-secondary me-2" onClick={switchLang}>{lang === 'km' ? 'EN' : 'KM'}</button><button className="btn btn-outline-danger" onClick={logout}>{tr('Sign out')}</button></div>
       </div>
       <Reminders tab={tab} />
       <ul className="nav nav-tabs">
         {tabs.map(t => (
           <li className="nav-item" key={t}>
-            <button className={`nav-link ${tab === t ? 'active' : ''}`} onClick={() => setTab(t)}>{t}</button>
+            <button className={`nav-link ${tab === t ? 'active' : ''}`} onClick={() => setTab(t)}>{tr(t)}</button>
           </li>
         ))}
       </ul>

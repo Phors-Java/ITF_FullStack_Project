@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 
@@ -48,13 +49,13 @@ export default function CrudPage({ resource, title, fields, canEdit }) {
 
   return (
     <div className="mt-4">
-      <h5>{title}</h5>
+      <h5>{tr(title)}</h5>
       {error && <div className="alert alert-danger">{error}</div>}
       {canEdit && (
         <form onSubmit={submit} className="row g-2 mb-3">
           {fields.map(f => (
             <div className="col-md-3" key={f.name}>
-              <label className="form-label small mb-0">{f.label}</label>
+              <label className="form-label small mb-0">{tr(f.label)}</label>
               {f.options ? (
                 <select className="form-select" required value={form[f.name]} onChange={e => setForm({ ...form, [f.name]: e.target.value })}>
                   <option value="" disabled>Select</option>
@@ -66,23 +67,23 @@ export default function CrudPage({ resource, title, fields, canEdit }) {
             </div>
           ))}
           <div className="col-12">
-            <button className="btn btn-primary me-2">{id ? 'Save' : 'Add'}</button>
-            {id && <button type="button" className="btn btn-secondary" onClick={reset}>Cancel</button>}
+            <button className="btn btn-primary me-2">{tr(id ? 'Save' : 'Add')}</button>
+            {id && <button type="button" className="btn btn-secondary" onClick={reset}>{tr('Cancel')}</button>}
           </div>
         </form>
       )}
       <div className="d-flex gap-2 mb-2">
-        <input className="form-control" placeholder="Search" value={search} onChange={e => setSearch(e.target.value)} />
-        <button className="btn btn-outline-secondary text-nowrap" onClick={exportCsv}>Export CSV</button>
+        <input className="form-control" placeholder={tr('Search')} value={search} onChange={e => setSearch(e.target.value)} />
+        <button className="btn btn-outline-secondary text-nowrap" onClick={exportCsv}>{tr('Export CSV')}</button>
       </div>
       <div className="table-responsive">
         <table className="table table-sm">
-          <thead><tr>{fields.map(f => <th key={f.name}>{f.label}</th>)}<th></th></tr></thead>
+          <thead><tr>{fields.map(f => <th key={f.name}>{tr(f.label)}</th>)}<th></th></tr></thead>
           <tbody>
             {shown.map(r => (
               <tr key={r.id}>
                 {fields.map(f => <td key={f.name}>{r[f.name]}</td>)}
-                <td>{canEdit && <button className="btn btn-sm btn-outline-primary" onClick={() => edit(r)}>Edit</button>}</td>
+                <td>{canEdit && <button className="btn btn-sm btn-outline-primary" onClick={() => edit(r)}>{tr('Edit')}</button>}</td>
               </tr>
             ))}
           </tbody>
