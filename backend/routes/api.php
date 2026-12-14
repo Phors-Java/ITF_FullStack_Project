@@ -14,7 +14,7 @@ Route::prefix('v1/auth')->group(function () {
 
     Route::middleware(['auth:sanctum', \App\Http\Middleware\EnsureUserIsActive::class])->group(function () use ($auth) {
         Route::post('logout', [$auth, 'logout']);
-        Route::get('me', fn (\Illuminate\Http\Request $r) => $r->user());
+        Route::get('me', fn (\Illuminate\Http\Request $r) => $r->user()->load('roles'));
     });
 });
 Route::prefix('v1')->middleware(['auth:sanctum', \App\Http\Middleware\EnsureUserIsActive::class])->group(function () {
