@@ -12,6 +12,13 @@ class CoreSecurityTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUpTraits()
+    {
+        \Illuminate\Foundation\Testing\RefreshDatabaseState::$migrated = false;
+
+        return parent::setUpTraits();
+    }
+
     protected function beforeRefreshingDatabase()
     {
         if (config('database.connections.mysql.database') !== 'campus_it_test') {
