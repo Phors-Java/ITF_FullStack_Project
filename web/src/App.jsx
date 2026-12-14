@@ -1,3 +1,4 @@
+import RepairsPage from './features/repairs/RepairsPage'
 import UsersPage from './features/users/UsersPage'
 import { useEffect, useState } from 'react'
 import Login from './features/auth/Login'
@@ -27,6 +28,7 @@ export default function App() {
         <h4>Welcome, {user.name}</h4>
         <button className="btn btn-outline-danger" onClick={logout}>Sign out</button>
       </div>
+      <RepairsPage user={user} />
       {user.roles?.some(r => r.name === 'admin') && <UsersPage me={user} />}
     </div>
   )

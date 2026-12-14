@@ -25,3 +25,10 @@ Route::get('v1/audit-logs', function (\Illuminate\Http\Request $r) {
     abort_unless($r->user()->hasRole('admin'), 403);
     return \App\Models\AuditLog::latest('id')->paginate(20);
 })->middleware(['auth:sanctum', \App\Http\Middleware\EnsureUserIsActive::class]);
+Route::prefix('v1/repairs')->middleware(['auth:sanctum', \App\Http\Middleware\EnsureUserIsActive::class])->group(function () {
+    $c = \App\Modules\Repairs\Controllers\RepairController::class;
+    Route::get('/', [$c, 'index']);
+    Route::post('/', [$c, 'store']);
+    Route::patch('{ticket}/complete', [$c, 'complete']);
+    Route::patch('{ticket}/return', [$c, 'giveBack']);
+});
