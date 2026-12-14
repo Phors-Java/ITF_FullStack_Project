@@ -15,6 +15,13 @@ class DataController extends Controller
         $all = [
             'equipment' => ['equipment', 'assets', ['floor' => 'required|string|max:50', 'name' => 'required|string|max:100'] + $qty],
             'labs' => ['lab_items', 'labs', ['lab' => 'required|in:LAB1,LAB2', 'item' => 'required|in:student_pc,teacher_pc,chair'] + $qty],
+            'events' => ['events', 'events', [
+                'title' => 'required|string|max:255',
+                'event_date' => 'required|date',
+                'due_date' => 'required|date',
+                'status' => 'required|in:planned,designing,done',
+                'note' => 'nullable|string|max:255',
+            ]],
             'speed' => ['speed_logs', 'speed_logs', [
                 'floor' => 'required|string|max:50',
                 'download_mbps' => 'required|numeric|between:0,100000',

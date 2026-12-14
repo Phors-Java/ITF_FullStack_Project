@@ -1,3 +1,4 @@
+import Reminders from './features/events/Reminders'
 import SettingsPage from './features/settings/SettingsPage'
 import BackupPage from './features/backup/BackupPage'
 import ReportsPage from './features/reports/ReportsPage'
@@ -11,6 +12,7 @@ import { api } from './shared/api/client'
 const n = (name, label, step) => ({ name, label, type: 'number', step })
 const qty = [n('qty_total', 'Total'), n('qty_broken', 'Broken'), { name: 'note', label: 'Note' }]
 const pages = {
+  Calendar: { resource: 'events', fields: [{ name: 'title', label: 'Title' }, { name: 'event_date', label: 'Event date', type: 'date' }, { name: 'due_date', label: 'Poster deadline', type: 'date' }, { name: 'status', label: 'Status', options: ['planned', 'designing', 'done'] }, { name: 'note', label: 'Note' }] },
   Equipment: { resource: 'equipment', fields: [{ name: 'floor', label: 'Floor' }, { name: 'name', label: 'Equipment' }, ...qty] },
   Labs: { resource: 'labs', fields: [{ name: 'lab', label: 'Lab', options: ['LAB1', 'LAB2'] }, { name: 'item', label: 'Item', options: ['student_pc', 'teacher_pc', 'chair'] }, ...qty] },
   Speed: { resource: 'speed', fields: [{ name: 'floor', label: 'Floor' }, n('download_mbps', 'Download Mbps', '0.01'), n('upload_mbps', 'Upload Mbps', '0.01'), n('ping_ms', 'Ping ms'), { name: 'measured_at', label: 'Measured at', type: 'datetime-local' }, { name: 'note', label: 'Note' }] },
@@ -46,6 +48,7 @@ export default function App() {
         <h4>Welcome, {user.name}</h4>
         <button className="btn btn-outline-danger" onClick={logout}>Sign out</button>
       </div>
+      <Reminders tab={tab} />
       <ul className="nav nav-tabs">
         {tabs.map(t => (
           <li className="nav-item" key={t}>
