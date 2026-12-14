@@ -31,4 +31,20 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+    public function roles()
+    {
+        return $this->belongsToMany(Role::class);
+    }
+
+    public function hasRole(string $name): bool
+    {
+        return $this->roles()->where('name', $name)->exists();
+    }
+
+    public function hasPermission(string $name): bool
+    {
+        return $this->hasRole('admin') || $this->roles()
+            ->whereHas('permissions', fn ($q) => $q->where('name', $name))->exists();
+    }
 }

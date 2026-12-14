@@ -19,9 +19,11 @@ class AuthController extends Controller
         $user = User::where('email', $data['email'])->first();
 
         if (! $user || ! Hash::check($data['password'], $user->password) || ! $user->is_active) {
-            return response()->json(['message' => 'Invalid login'], 401);
+            \App\Models\AuditLog::record('login_failed', $user?->id, null, null, ['email' => $data['email']]);
+        return response()->json(['message' => 'Invalid login'], 401);
         }
 
+        \App\Models\AuditLog::record('login', $user->id);
         return ['token' => $user->createToken('api')->plainTextToken, 'user' => $user];
     }
 
@@ -29,6 +31,7 @@ class AuthController extends Controller
     {
         $request->user()->currentAccessToken()->delete();
 
+        \App\Models\AuditLog::record('logout', $request->user()->id);
         return ['message' => 'Logged out'];
     }
 }

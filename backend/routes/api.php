@@ -17,3 +17,11 @@ Route::prefix('v1/auth')->group(function () {
         Route::get('me', fn (\Illuminate\Http\Request $r) => $r->user());
     });
 });
+Route::prefix('v1')->middleware(['auth:sanctum', \App\Http\Middleware\EnsureUserIsActive::class])->group(function () {
+    Route::get('users', [\App\Modules\Users\Controllers\UserController::class, 'index']);
+    Route::patch('users/{user}/active', [\App\Modules\Users\Controllers\UserController::class, 'setActive']);
+});
+Route::get('v1/audit-logs', function (\Illuminate\Http\Request $r) {
+    abort_unless($r->user()->hasRole('admin'), 403);
+    return \App\Models\AuditLog::latest('id')->paginate(20);
+})->middleware(['auth:sanctum', \App\Http\Middleware\EnsureUserIsActive::class]);
