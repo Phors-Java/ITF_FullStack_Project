@@ -9,6 +9,19 @@ use Illuminate\Http\Request;
 
 class RepairController extends Controller
 {
+    private array $rules = [
+        'requester_type' => 'required|in:staff,lecturer,student',
+        'requester_name' => 'required|string|max:255',
+        'gender' => 'nullable|required_if:requester_type,student|in:male,female',
+        'department' => 'nullable|string|max:255',
+        'faculty' => 'nullable|required_if:requester_type,student|string|max:255',
+        'academic_year' => 'nullable|required_if:requester_type,student|string|max:50',
+        'room' => 'nullable|string|max:100',
+        'item_name' => 'required|string|max:255',
+        'issue' => 'required|string',
+        'received_at' => 'required|date',
+    ];
+
     public function index(Request $request)
     {
         abort_unless($request->user()->hasPermission('repairs.view'), 403);
@@ -19,22 +32,15 @@ class RepairController extends Controller
     public function store(Request $request)
     {
         abort_unless($request->user()->hasPermission('repairs.create'), 403);
-        $data = $request->validate([
-            'requester_type' => 'required|in:staff,lecturer,student',
-            'requester_name' => 'required|string|max:255',
-            'gender' => 'nullable|required_if:requester_type,student|in:male,female',
-            'department' => 'nullable|string|max:255',
-            'faculty' => 'nullable|required_if:requester_type,student|string|max:255',
-            'academic_year' => 'nullable|required_if:requester_type,student|string|max:50',
-            'room' => 'nullable|string|max:100',
-            'item_name' => 'required|string|max:255',
-            'issue' => 'required|string',
-            'received_at' => 'required|date',
-        ]);
-        $ticket = RepairTicket::create($data + ['technician_id' => $request->user()->id]);
+        $ticket = RepairTicket::create($request->validate($this->rules) + ['technician_id' => $request->user()->id]);
         AuditLog::record('repair_created', $request->user()->id, $ticket);
 
         return response()->json($ticket, 201);
+    }
+
+    public function update(Request $request, RepairTicket $ticket)
+    {
+        return $this->mark($request, $ticket, $request->validate($this->rules), 'repair_updated');
     }
 
     public function complete(Request $request, RepairTicket $ticket)

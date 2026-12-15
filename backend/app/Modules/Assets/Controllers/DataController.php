@@ -13,7 +13,7 @@ class DataController extends Controller
     {
         $qty = ['qty_total' => 'required|integer|min:0', 'qty_broken' => 'required|integer|min:0|lte:qty_total', 'note' => 'nullable|string|max:255'];
         $all = [
-            'equipment' => ['equipment', 'assets', ['floor' => 'required|string|max:50', 'name' => 'required|string|max:100'] + $qty],
+            'equipment' => ['equipment', 'assets', ['floor' => 'required|string|max:50', 'name' => 'required|string|max:100', 'qty_repairable' => 'required|integer|min:0'] + $qty],
             'labs' => ['lab_items', 'labs', ['lab' => 'required|in:LAB1,LAB2', 'item' => 'required|in:student_pc,teacher_pc,chair'] + $qty],
             'events' => ['events', 'events', [
                 'title' => 'required|string|max:255',
@@ -48,6 +48,7 @@ class DataController extends Controller
     {
         [$table, , $rules] = $this->config($request, $resource, 'create');
         $data = $request->validate($rules);
+        abort_if(isset($data['qty_repairable']) && $data['qty_repairable'] + $data['qty_broken'] > $data['qty_total'], 422, 'Broken quantity is more than total');
         $id = DB::table($table)->insertGetId($data + ['created_at' => now(), 'updated_at' => now()]);
         AuditLog::record("{$resource}_created", $request->user()->id, null, null, ['id' => $id] + $data);
 
@@ -58,6 +59,7 @@ class DataController extends Controller
     {
         [$table, , $rules] = $this->config($request, $resource, 'update');
         $data = $request->validate($rules);
+        abort_if(isset($data['qty_repairable']) && $data['qty_repairable'] + $data['qty_broken'] > $data['qty_total'], 422, 'Broken quantity is more than total');
         $old = DB::table($table)->find($id);
         abort_unless($old, 404);
         DB::table($table)->where('id', $id)->update($data + ['updated_at' => now()]);

@@ -50,7 +50,7 @@ Route::get('v1/reports', function (\Illuminate\Http\Request $r) {
     $sum = 'SUM(qty_total) total, SUM(qty_broken) broken, SUM(qty_total - qty_broken) working';
 
     return [
-        'Equipment by floor' => $db('equipment')->selectRaw("floor, name, $sum")->groupBy('floor', 'name')->orderBy('floor')->get(),
+        'Equipment by floor' => $db('equipment')->selectRaw('floor, name, SUM(qty_total) total, SUM(qty_total - qty_repairable - qty_broken) working, SUM(qty_repairable) repairable, SUM(qty_broken) unrepairable')->groupBy('floor', 'name')->orderBy('floor')->get(),
         'Lab status' => $db('lab_items')->selectRaw("lab, item, $sum")->groupBy('lab', 'item')->orderBy('lab')->get(),
         'Repairs' => $period($db('repair_tickets'), 'received_at')->selectRaw('requester_type, status, COUNT(*) total')->groupBy('requester_type', 'status')->get(),
         'Internet speed (average)' => $period($db('speed_logs'), 'measured_at')->selectRaw('floor, COUNT(*) tests, ROUND(AVG(download_mbps), 2) download, ROUND(AVG(upload_mbps), 2) upload, ROUND(AVG(ping_ms)) ping')->groupBy('floor')->get(),
@@ -139,5 +139,41 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\EnsureUserIsActive::clas
         $role->permissions()->sync(\App\Models\Permission::whereIn('name', $data['permissions'])->pluck('id'));
         \App\Models\AuditLog::record('permissions_updated', $r->user()->id, $role, ['permissions' => $old], $data);
         return $role->load('permissions');
+    });
+});
+Route::put('v1/repairs/{ticket}', [\App\Modules\Repairs\Controllers\RepairController::class, 'update'])
+    ->middleware(['auth:sanctum', \App\Http\Middleware\EnsureUserIsActive::class])
+    ->name('repairs.update.route');
+Route::middleware(['auth:sanctum', \App\Http\Middleware\EnsureUserIsActive::class])->group(function () {
+    Route::get('v1/inspections', function (\Illuminate\Http\Request $r) {
+        abort_unless($r->user()->hasPermission('assets.view'), 403);
+        return \Illuminate\Support\Facades\DB::table('inspections as i')
+            ->join('equipment as e', 'e.id', '=', 'i.equipment_id')
+            ->join('users as u', 'u.id', '=', 'i.user_id')
+            ->select('i.*', 'e.floor', 'e.name', 'u.name as inspector')
+            ->orderByDesc('i.id')->limit(100)->get();
+    });
+
+    Route::post('v1/inspections', function (\Illuminate\Http\Request $r) {
+        abort_unless($r->user()->hasPermission('assets.update'), 403);
+        $data = $r->validate([
+            'equipment_id' => 'required|exists:equipment,id',
+            'inspected_at' => 'required|date',
+            'qty_repairable' => 'required|integer|min:0',
+            'qty_unrepairable' => 'required|integer|min:0',
+            'note' => 'nullable|string|max:255',
+        ]);
+        $db = fn ($table) => \Illuminate\Support\Facades\DB::table($table);
+        $item = $db('equipment')->find($data['equipment_id']);
+        $working = $item->qty_total - $data['qty_repairable'] - $data['qty_unrepairable'];
+        abort_if($working < 0, 422, 'Broken quantity is more than total');
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($db, $data, $working, $item, $r) {
+            $db('inspections')->insert($data + ['user_id' => $r->user()->id, 'qty_working' => $working, 'created_at' => now(), 'updated_at' => now()]);
+            $db('equipment')->where('id', $item->id)->update(['qty_repairable' => $data['qty_repairable'], 'qty_broken' => $data['qty_unrepairable'], 'updated_at' => now()]);
+            \App\Models\AuditLog::record('inspection_recorded', $r->user()->id, null, (array) $item, $data);
+        });
+
+        return response()->json(['message' => 'Saved'], 201);
     });
 });
