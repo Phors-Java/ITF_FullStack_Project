@@ -22,5 +22,11 @@ class AuditLog extends Model
             'ip' => request()->ip(),
             'user_agent' => request()->userAgent(),
         ]);
+
+        try {
+            \App\Modules\Notifications\Services\Notifier::fromAudit($action, $userId, $old, $new);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 }

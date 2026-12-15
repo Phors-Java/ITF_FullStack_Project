@@ -233,3 +233,11 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\EnsureUserIsActive::clas
         return ['safety' => \App\Modules\Backup\Services\BackupService::restore($name, $r->user()->id)];
     })->where('name', 'backup_[0-9_]+\.sql')->middleware('throttle:5,1');
 });
+Route::middleware(['auth:sanctum', \App\Http\Middleware\EnsureUserIsActive::class])->group(function () {
+    Route::get('v1/profile', [\App\Modules\Users\Controllers\ProfileController::class, 'show']);
+    Route::patch('v1/profile', [\App\Modules\Users\Controllers\ProfileController::class, 'update']);
+    Route::get('v1/dashboard', \App\Modules\Reports\Controllers\DashboardController::class);
+    Route::get('v1/notifications', [\App\Modules\Notifications\Controllers\NotificationController::class, 'index']);
+    Route::post('v1/notifications/read', [\App\Modules\Notifications\Controllers\NotificationController::class, 'markRead']);
+    Route::get('v1/report/{category}', \App\Modules\Reports\Controllers\ReportController::class);
+});
