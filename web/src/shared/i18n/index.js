@@ -6,6 +6,9 @@ const km = {
   'Audit': 'ប្រវត្តិសកម្មភាព', 'Backups': 'ការបម្រុងទុក', 'Settings': 'ការកំណត់',
   'Profile': 'ប្រវត្តិរូប', 'Main': 'ទូទៅ', 'Operations': 'ប្រតិបត្តិការ',
   'Admin': 'អ្នកគ្រប់គ្រង', 'System': 'ប្រព័ន្ធ',
+    'planned': 'គ្រោងទុក', 'designing': 'កំពុងរចនា', 'done': 'រួចរាល់',
+  'pending': 'កំពុងរង់ចាំ', 'completed': 'រួចរាល់',
+  'staff': 'បុគ្គលិក', 'lecturer': 'សាស្ត្រាចារ្យ', 'student': 'និស្សិត',
 
   // top bar
   'Welcome': 'សូមស្វាគមន៍', 'Welcome back': 'សូមស្វាគមន៍ការត្រឡប់មកវិញ', 'Sign out': 'ចាកចេញ',

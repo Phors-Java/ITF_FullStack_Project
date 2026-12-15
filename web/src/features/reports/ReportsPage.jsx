@@ -104,7 +104,7 @@ export default function ReportsPage({ user }) {
               <table className="table table-sm table-bordered align-middle">
                 <thead><tr>{data.columns.map(c => <th key={c.key}>{tr(c.label)}</th>)}</tr></thead>
                 <tbody>
-                  {data.rows.map((r, i) => <tr key={i}>{data.columns.map(c => <td key={c.key}>{r[c.key]}</td>)}</tr>)}
+                  {data.rows.map((r, i) => <tr key={i}>{data.columns.map(c => <td key={c.key}>{['status', 'type'].includes(c.key) ? tr(r[c.key]) : r[c.key]}</td>)}</tr>)}
                   {data.columns.some(c => c.sum) && (
                     <tr className="fw-bold">{data.columns.map((c, i) => <td key={c.key}>{c.sum ? total(c.key) : i === 0 ? tr('Total') : ''}</td>)}</tr>
                   )}
