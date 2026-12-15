@@ -13,7 +13,7 @@ const km = {
   'Floor': 'ជាន់', 'Total': 'សរុប', 'Broken': 'ខូច', 'Note': 'កំណត់ចំណាំ', 'Lab': 'Lab',
   'Title': 'ចំណងជើង', 'Event date': 'ថ្ងៃព្រឹត្តិការណ៍', 'Poster deadline': 'ថ្ងៃផុតកំណត់ Poster',
   'Add': 'បន្ថែម', 'Save': 'រក្សាទុក', 'Cancel': 'បោះបង់', 'Edit': 'កែប្រែ',
-  'Search': 'ស្វែងរក', 'Export CSV': 'ទាញយក CSV',
+  'Delete': 'លុប', 'Search': 'ស្វែងរក', 'Export CSV': 'ទាញយក CSV',
 }
 
 export const lang = localStorage.getItem('lang') || 'km'

@@ -1,3 +1,4 @@
+import { Brand } from '../../shared/theme/branding'
 import { useState } from 'react'
 import { api } from '../../shared/api/client'
 
@@ -24,7 +25,7 @@ export default function Login({ onLogin }) {
 
   return (
     <form onSubmit={submit} className="card shadow-sm mx-auto mt-5 p-4" style={{ maxWidth: 380 }}>
-      <h4 className="mb-3">Campus IT Login</h4>
+      <div className="mb-3"><Brand /></div>
       {error && <div className="alert alert-danger">{error}</div>}
       <input className="form-control mb-2" type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} required />
       <input className="form-control mb-3" type="password" placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} required />

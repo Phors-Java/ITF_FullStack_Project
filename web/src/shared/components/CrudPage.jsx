@@ -2,7 +2,7 @@ import { tr } from '../i18n'
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 
-export default function CrudPage({ resource, title, fields, canEdit }) {
+export default function CrudPage({ resource, title, fields, canEdit, canDelete }) {
   const empty = Object.fromEntries(fields.map(f => [f.name, '']))
   const [rows, setRows] = useState([])
   const [form, setForm] = useState(empty)
@@ -21,6 +21,17 @@ export default function CrudPage({ resource, title, fields, canEdit }) {
     const body = Object.fromEntries(Object.entries(form).map(([k, v]) => [k, v === '' ? null : v]))
     try {
       await api(`/data/${resource}${id ? '/' + id : ''}`, { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) })
+      reset()
+      await load()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  async function remove(rowId) {
+    if (!window.confirm('Delete this record? Its history is removed too.')) return
+    try {
+      await api(`/data/${resource}/${rowId}`, { method: 'DELETE' })
       reset()
       await load()
     } catch (err) {
@@ -83,7 +94,7 @@ export default function CrudPage({ resource, title, fields, canEdit }) {
             {shown.map(r => (
               <tr key={r.id}>
                 {fields.map(f => <td key={f.name}>{r[f.name]}</td>)}
-                <td>{canEdit && <button className="btn btn-sm btn-outline-primary" onClick={() => edit(r)}>{tr('Edit')}</button>}</td>
+                <td>{canEdit && <button className="btn btn-sm btn-outline-primary" onClick={() => edit(r)}>{tr('Edit')}</button>}{canDelete && <button className="btn btn-sm btn-outline-danger ms-1" onClick={() => remove(r.id)}>{tr('Delete')}</button>}</td>
               </tr>
             ))}
           </tbody>

@@ -1,0 +1,11 @@
+@import url('https://fonts.googleapis.com/css2?family=Moul&family=Siemreap&display=swap');
+
+:root { --bs-body-font-family: 'Segoe UI', 'Siemreap', 'Khmer OS Siemreap', sans-serif; }
+
+#print-area .text-center.fw-bold,
+#print-area h5,
+#print-area strong {
+  font-family: 'Times New Roman', 'Moul', 'Khmer OS Muol Light', serif;
+  font-weight: 400 !important;
+  line-height: 1.8;
+}

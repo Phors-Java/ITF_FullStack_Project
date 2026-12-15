@@ -93,6 +93,7 @@ export default function RepairsPage({ user }) {
                 <td>{t.returned_at || '-'}</td>
                 <td className="text-nowrap">
                   {canEdit && <button className="btn btn-sm btn-outline-secondary me-1" onClick={() => edit(t)}>{tr('Edit')}</button>}
+                  {user.roles?.some(r => r.name === 'admin') && <button className="btn btn-sm btn-outline-danger me-1" onClick={() => window.confirm('Delete this ticket?') && send(`/repairs/${t.id}`, 'DELETE')}>{tr('Delete')}</button>}
                   {canEdit && t.status === 'pending' && <button className="btn btn-sm btn-outline-success" onClick={() => send(`/repairs/${t.id}/complete`, 'PATCH')}>{tr('Complete')}</button>}
                   {canEdit && t.status === 'completed' && !t.returned_at && t.requester_type === 'student' && <button className="btn btn-sm btn-outline-primary" onClick={() => send(`/repairs/${t.id}/return`, 'PATCH')}>{tr('Returned')}</button>}
                 </td>

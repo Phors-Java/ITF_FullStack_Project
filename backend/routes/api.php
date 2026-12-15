@@ -177,3 +177,59 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\EnsureUserIsActive::clas
         return response()->json(['message' => 'Saved'], 201);
     });
 });
+Route::get('v1/branding', fn () => \Illuminate\Support\Facades\DB::table('settings')->pluck('value', 'key'));
+
+Route::middleware(['auth:sanctum', \App\Http\Middleware\EnsureUserIsActive::class])->group(function () {
+    $admin = fn ($r) => abort_unless($r->user()->hasRole('admin'), 403);
+
+    Route::post('v1/branding', function (\Illuminate\Http\Request $r) use ($admin) {
+        $admin($r);
+        $data = $r->validate([
+            'name' => 'required|string|max:60',
+            'color' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'khmer_font' => 'required|in:Siemreap,Battambang,Kantumruy Pro,Noto Sans Khmer',
+            'latin_font' => 'required|in:Segoe UI,Arial,Times New Roman',
+            'gradient' => 'required|boolean',
+            'logo' => ['nullable', 'string', 'max:1400000', 'regex:#^data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+$#'],
+        ]);
+        if (empty($data['logo'])) unset($data['logo']);
+        foreach ($data as $key => $value) {
+            \Illuminate\Support\Facades\DB::table('settings')->updateOrInsert(['key' => $key], ['value' => (string) $value]);
+        }
+        \App\Models\AuditLog::record('branding_updated', $r->user()->id, null, null, collect($data)->except('logo')->all());
+        return ['message' => 'Saved'];
+    });
+
+    Route::delete('v1/data/{resource}/{id}', function (\Illuminate\Http\Request $r, string $resource, int $id) use ($admin) {
+        $admin($r);
+        $table = ['equipment' => 'equipment', 'labs' => 'lab_items', 'speed' => 'speed_logs', 'events' => 'events'][$resource] ?? abort(404);
+        $old = \Illuminate\Support\Facades\DB::table($table)->find($id);
+        abort_unless($old, 404);
+        \Illuminate\Support\Facades\DB::table($table)->where('id', $id)->delete();
+        \App\Models\AuditLog::record("{$resource}_deleted", $r->user()->id, null, (array) $old);
+        return ['message' => 'Deleted'];
+    })->whereNumber('id');
+
+    Route::delete('v1/repairs/{ticket}', function (\Illuminate\Http\Request $r, \App\Modules\Repairs\Models\RepairTicket $ticket) use ($admin) {
+        $admin($r);
+        \App\Models\AuditLog::record('repair_deleted', $r->user()->id, $ticket, $ticket->toArray());
+        $ticket->delete();
+        return ['message' => 'Deleted'];
+    });
+
+    Route::delete('v1/backups/{name}', function (\Illuminate\Http\Request $r, string $name) use ($admin) {
+        $admin($r);
+        $path = storage_path("app/backups/$name");
+        abort_unless(is_file($path), 404);
+        unlink($path);
+        \App\Models\AuditLog::record('backup_deleted', $r->user()->id, null, ['file' => $name]);
+        return ['message' => 'Deleted'];
+    })->where('name', 'backup_[0-9_]+\.sql');
+
+    Route::post('v1/backups/{name}/restore', function (\Illuminate\Http\Request $r, string $name) use ($admin) {
+        $admin($r);
+        $r->validate(['password' => 'required|current_password:sanctum']);
+        abort_unless(is_file(storage_path("app/backups/$name")), 404);
+        return ['safety' => \App\Modules\Backup\Services\BackupService::restore($name, $r->user()->id)];
+    })->where('name', 'backup_[0-9_]+\.sql')->middleware('throttle:5,1');
+});

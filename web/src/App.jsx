@@ -1,3 +1,5 @@
+import BrandingForm from './features/settings/BrandingForm'
+import { Brand } from './shared/theme/branding'
 import InspectionPage from './features/inspection/InspectionPage'
 import AuditPage from './features/audit/AuditPage'
 import UserAdmin from './features/users/UserAdmin'
@@ -49,7 +51,7 @@ export default function App() {
   return (
     <div className="container py-4">
       <div className="d-flex justify-content-between align-items-center mb-3">
-        <h4>{tr('Welcome')}, {user.name}</h4>
+        <div><Brand /><div className="text-muted">{tr('Welcome')}, {user.name}</div></div>
         <div><button className="btn btn-outline-secondary me-2" onClick={switchLang}>{lang === 'km' ? 'EN' : 'KM'}</button><button className="btn btn-outline-danger" onClick={logout}>{tr('Sign out')}</button></div>
       </div>
       <Reminders tab={tab} />
@@ -66,8 +68,9 @@ export default function App() {
       {tab === 'Settings' && <SettingsPage user={user} />}
       {tab === 'Audit' && <AuditPage />}
       {tab === 'Inspection' && <InspectionPage user={user} />}
+      {tab === 'Settings' && has('admin') && <BrandingForm />}
       {tab === 'Users' && <UserAdmin me={user} />}
-      {pages[tab] && <CrudPage key={tab} title={tab} canEdit={has('admin') || has('technician')} {...pages[tab]} />}
+      {pages[tab] && <CrudPage key={tab} title={tab} canEdit={has('admin') || has('technician')} canDelete={has('admin')} {...pages[tab]} />}
     </div>
   )
 }
