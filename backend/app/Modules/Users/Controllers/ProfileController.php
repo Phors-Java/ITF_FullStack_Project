@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Permission;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class ProfileController extends Controller
@@ -21,6 +22,9 @@ class ProfileController extends Controller
                 ->join('role_user as ru', 'ru.role_id', '=', 'pr.role_id')
                 ->where('ru.user_id', $user->id)->distinct()->orderBy('p.name')->pluck('p.name');
 
+        $login = DB::table('audit_logs')->where('user_id', $user->id)->where('action', 'login')
+            ->orderByDesc('id')->skip(1)->limit(1)->value('created_at');
+
         return [
             'id' => $user->id,
             'name' => $user->name,
@@ -29,8 +33,7 @@ class ProfileController extends Controller
             'roles' => $user->roles()->get(['roles.id', 'roles.name']),
             'permissions' => $permissions,
             'is_admin' => $isAdmin,
-            'last_login' => DB::table('audit_logs')->where('user_id', $user->id)->where('action', 'login')
-                ->orderByDesc('id')->skip(1)->limit(1)->value('created_at'),
+            'last_login' => $login ? Carbon::parse($login)->toIso8601String() : null,
         ];
     }
 

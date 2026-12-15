@@ -9,7 +9,7 @@ function apply() {
   link.href = `https://fonts.googleapis.com/css2?family=${km.replaceAll(' ', '+')}&display=swap`
   const style = document.getElementById('brand-style') || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'brand-style' }))
   const button = ['bg', 'border-color', 'hover-bg', 'hover-border-color', 'active-bg', 'active-border-color', 'disabled-bg', 'disabled-border-color'].map(k => `--bs-btn-${k}:${c}`).join(';')
-  style.textContent = `:root{--bs-body-font-family:'${latin}','${km}',sans-serif}
+  style.textContent = `:root{--brand:${c};--bs-body-font-family:'${latin}','${km}',sans-serif}
 .btn-primary{${button}} .btn-primary:hover{filter:brightness(.9)}
 .nav-tabs .nav-link{color:${c}} .nav-tabs .nav-link.active{border-top:3px solid ${c}}
 ${gradient === '1' ? `body{background-image:linear-gradient(180deg,${c}40,transparent 320px);background-repeat:no-repeat}` : ''}`

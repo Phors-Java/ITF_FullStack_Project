@@ -1,0 +1,55 @@
+import { useState } from 'react'
+import { api } from '../../shared/api/client'
+import { tr } from '../../shared/i18n'
+import { when } from '../../shared/format'
+
+export default function ProfilePage({ user, refresh }) {
+  const [name, setName] = useState(user.name)
+  const [message, setMessage] = useState('')
+
+  async function save(e) {
+    e.preventDefault()
+    setMessage('')
+    try {
+      await api('/profile', { method: 'PATCH', body: JSON.stringify({ name }) })
+      await refresh()
+      setMessage(tr('Profile updated'))
+    } catch (err) {
+      setMessage(err.message)
+    }
+  }
+
+  return (
+    <div className="row g-4">
+      <div className="col-lg-4">
+        <div className="card shadow-sm border-0 text-center p-4">
+          <div className="avatar mx-auto mb-3" style={{ width: 84, height: 84, fontSize: 34 }}>{user.name?.[0]?.toUpperCase()}</div>
+          <h5 className="mb-1">{user.name}</h5>
+          <div className="text-muted">{user.email}</div>
+          <div className="mt-2">{user.roles.map(r => <span key={r.id} className="badge text-bg-primary me-1">{r.name}</span>)}</div>
+        </div>
+      </div>
+      <div className="col-lg-8">
+        <div className="card shadow-sm border-0 p-4 mb-4">
+          {message && <div className="alert alert-info">{message}</div>}
+          <form onSubmit={save} className="row g-2 align-items-end">
+            <div className="col-md-8">
+              <label className="form-label small mb-0">{tr('Name')}</label>
+              <input className="form-control" required maxLength="255" value={name} onChange={e => setName(e.target.value)} />
+            </div>
+            <div className="col-md-4"><button className="btn btn-primary w-100">{tr('Save')}</button></div>
+          </form>
+          <dl className="row mt-4 mb-0">
+            <dt className="col-sm-4">{tr('Email')}</dt><dd className="col-sm-8">{user.email}</dd>
+            <dt className="col-sm-4">{tr('Member since')}</dt><dd className="col-sm-8">{when(user.created_at)}</dd>
+            <dt className="col-sm-4">{tr('Last login')}</dt><dd className="col-sm-8">{user.last_login ? when(user.last_login) : tr('Never')}</dd>
+          </dl>
+        </div>
+        <div className="card shadow-sm border-0 p-4">
+          <h6>{tr('Permissions')}</h6>
+          <div>{user.permissions.map(p => <span key={p} className="badge text-bg-secondary me-1 mb-1">{p}</span>)}</div>
+        </div>
+      </div>
+    </div>
+  )
+}

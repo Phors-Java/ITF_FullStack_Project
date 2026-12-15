@@ -1,76 +1,100 @@
-import BrandingForm from './features/settings/BrandingForm'
-import { Brand } from './shared/theme/branding'
-import InspectionPage from './features/inspection/InspectionPage'
-import AuditPage from './features/audit/AuditPage'
-import UserAdmin from './features/users/UserAdmin'
-import { tr, lang, switchLang } from './shared/i18n'
-import Reminders from './features/events/Reminders'
-import SettingsPage from './features/settings/SettingsPage'
-import BackupPage from './features/backup/BackupPage'
-import ReportsPage from './features/reports/ReportsPage'
 import { useEffect, useState } from 'react'
 import Login from './features/auth/Login'
-import UsersPage from './features/users/UsersPage'
-import RepairsPage from './features/repairs/RepairsPage'
-import CrudPage from './shared/components/CrudPage'
+import NotificationBell from './features/notifications/NotificationBell'
 import { api } from './shared/api/client'
+import { tr, lang, switchLang } from './shared/i18n'
+import { Brand } from './shared/theme/branding'
+import { modules } from './shared/modules'
 
-const n = (name, label, step) => ({ name, label, type: 'number', step })
-const qty = [n('qty_total', 'Total'), n('qty_broken', 'Broken'), { name: 'note', label: 'Note' }]
-const pages = {
-  Calendar: { resource: 'events', fields: [{ name: 'title', label: 'Title' }, { name: 'event_date', label: 'Event date', type: 'date' }, { name: 'due_date', label: 'Poster deadline', type: 'date' }, { name: 'status', label: 'Status', options: ['planned', 'designing', 'done'] }, { name: 'note', label: 'Note' }] },
-  Equipment: { resource: 'equipment', fields: [{ name: 'floor', label: 'Floor' }, { name: 'name', label: 'Equipment' }, n('qty_total', 'Total'), n('qty_repairable', 'Repairable'), n('qty_broken', 'Unrepairable'), { name: 'note', label: 'Note' }] },
-  Labs: { resource: 'labs', fields: [{ name: 'lab', label: 'Lab', options: ['LAB1', 'LAB2'] }, { name: 'item', label: 'Item', options: ['student_pc', 'teacher_pc', 'chair'] }, ...qty] },
-  Speed: { resource: 'speed', fields: [{ name: 'floor', label: 'Floor' }, n('download_mbps', 'Download Mbps', '0.01'), n('upload_mbps', 'Upload Mbps', '0.01'), n('ping_ms', 'Ping ms'), { name: 'measured_at', label: 'Measured at', type: 'datetime-local' }, { name: 'note', label: 'Note' }] },
-}
+const current = () => window.location.hash.replace(/^#\/?/, '') || 'dashboard'
 
 export default function App() {
   const [user, setUser] = useState(null)
-  const [tab, setTab] = useState('Repairs')
+  const [route, setRoute] = useState(current())
   const [loading, setLoading] = useState(!!localStorage.getItem('token'))
-  const me = () => api('/auth/me').then(setUser)
+  const [menu, setMenu] = useState(false)
+  const [account, setAccount] = useState(false)
+  const [dark, setDark] = useState(localStorage.getItem('theme') === 'dark')
+
+  const load = () => api('/profile').then(setUser)
 
   useEffect(() => {
-    if (localStorage.getItem('token')) me().catch(() => {}).finally(() => setLoading(false))
+    if (localStorage.getItem('token')) load().catch(() => {}).finally(() => setLoading(false))
+    const onHash = () => { setRoute(current()); setAccount(false) }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
   async function logout() {
     await api('/auth/logout', { method: 'POST' }).catch(() => {})
     localStorage.removeItem('token')
     setUser(null)
-    setTab('Repairs')
+    window.location.hash = ''
+  }
+
+  function toggleTheme() {
+    const theme = dark ? 'light' : 'dark'
+    localStorage.setItem('theme', theme)
+    document.documentElement.setAttribute('data-bs-theme', theme)
+    setDark(!dark)
   }
 
   if (loading) return <p className="text-center mt-5">Loading...</p>
-  if (!user) return <Login onLogin={me} />
+  if (!user) return <Login onLogin={load} />
 
-  const has = role => user.roles?.some(r => r.name === role)
-  const tabs = ['Repairs', 'Reports', ...Object.keys(pages), ...(has('admin') ? ['Users', 'Backups', 'Audit'] : [])]
-  tabs.push('Inspection', 'Settings')
+  const allowed = m => user.is_admin || (!m.admin && (!m.perm || user.permissions.includes(m.perm)))
+  const visible = modules.filter(allowed)
+  const active = visible.find(m => m.id === route) || visible[0]
+  const groups = [...new Set(visible.filter(m => !m.hidden).map(m => m.group))]
+  const props = {
+    user,
+    refresh: load,
+    canEdit: user.roles.some(r => ['admin', 'technician'].includes(r.name)),
+    canDelete: user.is_admin,
+  }
 
   return (
-    <div className="container py-4">
-      <div className="d-flex justify-content-between align-items-center mb-3">
-        <div><Brand /><div className="text-muted">{tr('Welcome')}, {user.name}</div></div>
-        <div><button className="btn btn-outline-secondary me-2" onClick={switchLang}>{lang === 'km' ? 'EN' : 'KM'}</button><button className="btn btn-outline-danger" onClick={logout}>{tr('Sign out')}</button></div>
+    <div className="app-shell">
+      <aside className={`app-sidebar ${menu ? 'open' : ''}`}>
+        <div className="p-3 border-bottom"><Brand /></div>
+        <nav className="p-2">
+          {groups.map(g => (
+            <div key={g} className="mb-2">
+              <div className="side-heading">{tr(g)}</div>
+              {visible.filter(m => m.group === g && !m.hidden).map(m => (
+                <a key={m.id} href={`#/${m.id}`} className={`side-link ${active.id === m.id ? 'active' : ''}`} onClick={() => setMenu(false)}>
+                  <i className={`bi bi-${m.icon}`} /> <span>{tr(m.label)}</span>
+                </a>
+              ))}
+            </div>
+          ))}
+        </nav>
+      </aside>
+      {menu && <div className="app-backdrop" onClick={() => setMenu(false)} />}
+
+      <div className="app-content">
+        <header className="app-topbar">
+          <button className="btn btn-outline-secondary d-lg-none" onClick={() => setMenu(true)} aria-label="Menu"><i className="bi bi-list" /></button>
+          <h5 className="mb-0 me-auto">{tr(active.label)}</h5>
+          <button className="btn btn-outline-secondary" onClick={switchLang}>{lang === 'km' ? 'EN' : 'KM'}</button>
+          <button className="btn btn-outline-secondary" onClick={toggleTheme} title={tr(dark ? 'Light mode' : 'Dark mode')}><i className={`bi bi-${dark ? 'sun' : 'moon-stars'}`} /></button>
+          <NotificationBell />
+          <div className="position-relative">
+            <button className="avatar" onClick={() => setAccount(!account)} aria-label={tr('Profile')}>{user.name?.[0]?.toUpperCase()}</button>
+            {account && (
+              <div className="card shadow position-absolute end-0 mt-2" style={{ width: 220, zIndex: 1050 }}>
+                <div className="p-3 border-bottom">
+                  <div className="fw-semibold">{user.name}</div>
+                  <div className="small text-muted">{user.email}</div>
+                </div>
+                <a className="side-link m-1" href="#/profile" onClick={() => setAccount(false)}><i className="bi bi-person-circle" /> {tr('Profile')}</a>
+                <button className="side-link m-1 text-danger border-0 bg-transparent" onClick={logout}><i className="bi bi-box-arrow-right" /> {tr('Sign out')}</button>
+              </div>
+            )}
+          </div>
+        </header>
+        <main className="app-main" key={active.id}>{active.render(props)}</main>
       </div>
-      <Reminders tab={tab} />
-      <ul className="nav nav-tabs">
-        {tabs.map(t => (
-          <li className="nav-item" key={t}>
-            <button className={`nav-link ${tab === t ? 'active' : ''}`} onClick={() => setTab(t)}>{tr(t)}</button>
-          </li>
-        ))}
-      </ul>
-      {tab === 'Repairs' && <RepairsPage user={user} />}
-      {tab === 'Reports' && <ReportsPage />}
-      {tab === 'Backups' && <BackupPage />}
-      {tab === 'Settings' && <SettingsPage user={user} />}
-      {tab === 'Audit' && <AuditPage />}
-      {tab === 'Inspection' && <InspectionPage user={user} />}
-      {tab === 'Settings' && has('admin') && <BrandingForm />}
-      {tab === 'Users' && <UserAdmin me={user} />}
-      {pages[tab] && <CrudPage key={tab} title={tab} canEdit={has('admin') || has('technician')} canDelete={has('admin')} {...pages[tab]} />}
     </div>
   )
 }

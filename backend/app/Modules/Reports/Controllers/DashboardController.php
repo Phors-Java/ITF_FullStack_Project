@@ -39,7 +39,7 @@ class DashboardController extends Controller
                 ->whereDate('due_date', '<=', now($tz)->addDays(14)->toDateString())
                 ->orderBy('due_date')->limit(8)->get(['title', 'due_date', 'status']),
             'activity' => $request->user()->hasRole('admin')
-                ? DB::table('audit_logs as a')->leftJoin('users as u', 'u.id', '=', 'a.user_id')->orderByDesc('a.id')->limit(8)->get(['a.action', 'a.created_at', 'u.name as user'])
+                ? DB::table('audit_logs as a')->leftJoin('users as u', 'u.id', '=', 'a.user_id')->orderByDesc('a.id')->limit(8)->get(['a.action', 'a.created_at', 'u.name as user'])->map(function ($a) { $a->created_at = \Illuminate\Support\Carbon::parse($a->created_at)->toIso8601String(); return $a; })
                 : [],
             'today' => now($tz)->toDateString(),
         ];
