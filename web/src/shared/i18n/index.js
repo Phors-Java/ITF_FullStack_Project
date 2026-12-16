@@ -1,4 +1,16 @@
-const km = {
+export const km = {
+    'Technical Staff': 'មន្ត្រីការិយាល័យបច្ចេកទេស', 'Total staff': 'មន្ត្រីសរុប',
+  'Add staff': 'បន្ថែមមន្ត្រី', 'Edit staff': 'កែប្រែមន្ត្រី', 'Staff details': 'ព័ត៌មានលម្អិតមន្ត្រី',
+  'Position': 'តួនាទី', 'Positions': 'តួនាទី', 'Institution': 'ស្ថាប័ន', 'Date of birth': 'ថ្ងៃខែឆ្នាំកំណើត',
+  'Phone': 'ទូរស័ព្ទ', 'Working hours': 'ម៉ោងប្រចាំការ', 'Start date': 'ថ្ងៃចូលបម្រើការ',
+  'Male': 'ប្រុស', 'Female': 'ស្រី', 'male': 'ប្រុស', 'female': 'ស្រី',
+  'All genders': 'ភេទទាំងអស់', 'All positions': 'គ្រប់តួនាទី', 'All institutions': 'គ្រប់ស្ថាប័ន',
+  'Age': 'អាយុ', 'Years of service': 'ឆ្នាំបម្រើការ', 'years': 'ឆ្នាំ', 'months': 'ខែ',
+  'Newest hire': 'ចូលថ្មីបំផុត', 'Longest service': 'បម្រើយូរបំផុត', 'Photo': 'រូបថត', 'Not set': 'មិនទាន់កំណត់',
+  'Delete this staff member?': 'លុបមន្ត្រីនេះ?',
+  'Import Excel': 'នាំចូល Excel', 'Download template': 'ទាញយកគំរូ Excel', 'Choose Excel file': 'ជ្រើសរើសឯកសារ Excel',
+  'Preview': 'មើលជាមុន', 'Rows found': 'ជួរដែលរកឃើញ', 'Rows with problems': 'ជួរមានបញ្ហា',
+  'Import now': 'នាំចូលឥឡូវ', 'Imported': 'បាននាំចូល', 'Skipped': 'ត្រូវបានរំលង', 'Reason': 'មូលហេតុ', 'Row': 'ជួរ',
     'Footer': 'បាតទំព័រ', 'Footer text': 'អត្ថបទបាតទំព័រ', 'Show footer': 'បង្ហាញបាតទំព័រ',
   'Scroll speed': 'ល្បឿនរត់', 'Slow': 'យឺត', 'Normal': 'ធម្មតា', 'Fast': 'លឿន',
   'Save footer': 'រក្សាទុកបាតទំព័រ', 'Footer saved': 'បានរក្សាទុកបាតទំព័រ',

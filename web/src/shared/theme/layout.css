@@ -55,3 +55,10 @@
   .marquee-item + .marquee-item { display: none; }
 }
 @media print { .app-footer { display: none !important; } }
+/* technical staff cards */
+.staff-card { overflow: hidden; transition: transform .2s, box-shadow .2s; }
+.staff-card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(0, 0, 0, .2) !important; }
+.staff-banner { height: 74px; }
+.staff-photo { margin-top: -48px; }
+.staff-photo .avatar { border: 4px solid var(--bs-body-bg); }
+@media (prefers-reduced-motion: reduce) { .staff-card { transition: none; } }

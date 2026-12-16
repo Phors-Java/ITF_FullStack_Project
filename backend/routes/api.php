@@ -286,3 +286,11 @@ Route::post('v1/footer', function (\Illuminate\Http\Request $r) {
     \App\Models\AuditLog::record('footer_updated', $r->user()->id, null, $old, $values);
     return ['message' => 'Saved'];
 })->middleware(['auth:sanctum', \App\Http\Middleware\EnsureUserIsActive::class]);
+Route::prefix('v1/staff')->middleware(['auth:sanctum', \App\Http\Middleware\EnsureUserIsActive::class])->group(function () {
+    $c = \App\Modules\Staff\Controllers\StaffController::class;
+    Route::get('/', [$c, 'index']);
+    Route::post('/', [$c, 'store']);
+    Route::post('import', [$c, 'import']);
+    Route::put('{id}', [$c, 'update'])->whereNumber('id');
+    Route::delete('{id}', [$c, 'destroy'])->whereNumber('id');
+});
