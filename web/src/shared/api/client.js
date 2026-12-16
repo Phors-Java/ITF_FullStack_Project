@@ -1,5 +1,6 @@
+import { getToken, clearToken } from './auth'
 export async function api(path, options = {}) {
-  const token = localStorage.getItem('token')
+  const token = getToken()
   const res = await fetch('/api/v1' + path, {
     ...options,
     headers: {
@@ -11,7 +12,7 @@ export async function api(path, options = {}) {
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
     if (res.status === 401 && token) {
-      localStorage.removeItem('token')
+      clearToken()
       window.location.reload()
     }
     throw new Error(data.message || 'Request failed')

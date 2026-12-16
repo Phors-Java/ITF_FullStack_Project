@@ -1,3 +1,4 @@
+import InventoryPage from '../features/inventory/InventoryPage'
 import DashboardPage from '../features/dashboard/DashboardPage'
 import RepairsPage from '../features/repairs/RepairsPage'
 import InspectionPage from '../features/inspection/InspectionPage'
@@ -35,6 +36,7 @@ export const modules = [
   { id: 'speed', label: 'Speed', icon: 'wifi', group: 'Operations', perm: 'speed_logs.view', render: crud('speed', 'Speed', speedFields) },
   { id: 'calendar', label: 'Calendar', icon: 'calendar-event', group: 'Operations', perm: 'events.view', render: crud('events', 'Calendar', eventFields) },
   { id: 'reports', label: 'Reports', icon: 'bar-chart-line', group: 'Operations', render: p => <ReportsPage user={p.user} /> },
+  { id: 'inventory', label: 'IT Inventory', icon: 'boxes', group: 'Operations', perm: 'inventory.view', render: p => <InventoryPage user={p.user} /> },
   { id: 'users', label: 'Users', icon: 'people', group: 'Admin', admin: true, render: p => <UserAdmin me={p.user} /> },
   { id: 'audit', label: 'Audit', icon: 'journal-text', group: 'Admin', admin: true, render: () => <AuditPage /> },
   { id: 'backups', label: 'Backups', icon: 'database', group: 'Admin', admin: true, render: () => <BackupPage /> },

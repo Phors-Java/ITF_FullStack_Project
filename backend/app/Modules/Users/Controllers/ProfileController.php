@@ -33,6 +33,7 @@ class ProfileController extends Controller
             'roles' => $user->roles()->get(['roles.id', 'roles.name']),
             'permissions' => $permissions,
             'is_admin' => $isAdmin,
+            'avatar' => DB::table('user_avatars')->where('user_id', $user->id)->value('image'),
             'last_login' => $login ? Carbon::parse($login)->toIso8601String() : null,
         ];
     }

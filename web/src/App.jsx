@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import Login from './features/auth/Login'
 import NotificationBell from './features/notifications/NotificationBell'
+import Avatar from './shared/components/Avatar'
 import { api } from './shared/api/client'
+import { getToken, clearToken } from './shared/auth'
 import { tr, lang, switchLang } from './shared/i18n'
 import { Brand } from './shared/theme/branding'
 import { modules } from './shared/modules'
@@ -11,7 +13,7 @@ const current = () => window.location.hash.replace(/^#\/?/, '') || 'dashboard'
 export default function App() {
   const [user, setUser] = useState(null)
   const [route, setRoute] = useState(current())
-  const [loading, setLoading] = useState(!!localStorage.getItem('token'))
+  const [loading, setLoading] = useState(!!getToken())
   const [menu, setMenu] = useState(false)
   const [account, setAccount] = useState(false)
   const [dark, setDark] = useState(localStorage.getItem('theme') === 'dark')
@@ -19,15 +21,23 @@ export default function App() {
   const load = () => api('/profile').then(setUser)
 
   useEffect(() => {
-    if (localStorage.getItem('token')) load().catch(() => {}).finally(() => setLoading(false))
+    if (getToken()) load().catch(() => {}).finally(() => setLoading(false))
     const onHash = () => { setRoute(current()); setAccount(false) }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
+  // keep the face for the "Welcome back" login screen (only when "Remember me" was ticked)
+  useEffect(() => {
+    if (user && localStorage.getItem('remember_email') === user.email) {
+      localStorage.setItem('remember_name', user.name)
+      localStorage.setItem('remember_avatar', user.avatar || '')
+    }
+  }, [user])
+
   async function logout() {
     await api('/auth/logout', { method: 'POST' }).catch(() => {})
-    localStorage.removeItem('token')
+    clearToken()
     setUser(null)
     window.location.hash = ''
   }
@@ -80,12 +90,17 @@ export default function App() {
           <button className="btn btn-outline-secondary" onClick={toggleTheme} title={tr(dark ? 'Light mode' : 'Dark mode')}><i className={`bi bi-${dark ? 'sun' : 'moon-stars'}`} /></button>
           <NotificationBell />
           <div className="position-relative">
-            <button className="avatar" onClick={() => setAccount(!account)} aria-label={tr('Profile')}>{user.name?.[0]?.toUpperCase()}</button>
+            <button className="p-0 border-0 bg-transparent rounded-circle" onClick={() => setAccount(!account)} aria-label={tr('Profile')}>
+              <Avatar src={user.avatar} name={user.name} size={38} />
+            </button>
             {account && (
-              <div className="card shadow position-absolute end-0 mt-2" style={{ width: 220, zIndex: 1050 }}>
-                <div className="p-3 border-bottom">
-                  <div className="fw-semibold">{user.name}</div>
-                  <div className="small text-muted">{user.email}</div>
+              <div className="card shadow position-absolute end-0 mt-2" style={{ width: 240, zIndex: 1050 }}>
+                <div className="p-3 border-bottom d-flex align-items-center gap-2">
+                  <Avatar src={user.avatar} name={user.name} size={46} />
+                  <div className="text-truncate">
+                    <div className="fw-semibold text-truncate">{user.name}</div>
+                    <div className="small text-muted text-truncate">{user.email}</div>
+                  </div>
                 </div>
                 <a className="side-link m-1" href="#/profile" onClick={() => setAccount(false)}><i className="bi bi-person-circle" /> {tr('Profile')}</a>
                 <button className="side-link m-1 text-danger border-0 bg-transparent" onClick={logout}><i className="bi bi-box-arrow-right" /> {tr('Sign out')}</button>

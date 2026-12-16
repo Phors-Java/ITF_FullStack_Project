@@ -1,3 +1,4 @@
+import { getToken } from '../../shared/auth'
 import { useEffect, useState } from 'react'
 import { api } from '../../shared/api/client'
 
@@ -34,7 +35,7 @@ export default function BackupPage() {
   }
 
   async function download(name) {
-    const res = await fetch(`/api/v1/backups/${name}`, { headers: { Accept: 'application/json', Authorization: `Bearer ${localStorage.getItem('token')}` } })
+    const res = await fetch(`/api/v1/backups/${name}`, { headers: { Accept: 'application/json', Authorization: `Bearer ${getToken()}` } })
     if (!res.ok) return setMessage('Download failed')
     const a = document.createElement('a')
     a.href = URL.createObjectURL(await res.blob())

@@ -9,7 +9,27 @@ const km = {
     'planned': 'គ្រោងទុក', 'designing': 'កំពុងរចនា', 'done': 'រួចរាល់',
   'pending': 'កំពុងរង់ចាំ', 'completed': 'រួចរាល់',
   'staff': 'បុគ្គលិក', 'lecturer': 'សាស្ត្រាចារ្យ', 'student': 'និស្សិត',
+  // login and profile
+  'Sign in': 'ចូលប្រព័ន្ធ', 'Password': 'ពាក្យសម្ងាត់', 'Remember me': 'ចងចាំខ្ញុំ',
+  'Signing in...': 'កំពុងចូល...', 'Show password': 'បង្ហាញពាក្យសម្ងាត់', 'Hide password': 'លាក់ពាក្យសម្ងាត់',
+  'Caps Lock is on': 'Caps Lock កំពុងបើក', 'Sign in to continue': 'សូមចូលប្រព័ន្ធដើម្បីបន្ត',
+  'Not you?': 'មិនមែនអ្នកទេ?', 'Profile photo': 'រូបថតប្រវត្តិរូប', 'Change photo': 'ប្តូររូបថត',
+  'Remove photo': 'លុបរូបថត', 'Photo updated': 'បានកែរូបថត', 'Photo removed': 'បានលុបរូបថត',
 
+  // IT inventory
+  'IT Inventory': 'សម្ភារៈការិយាល័យ IT', 'Add item': 'បន្ថែមសម្ភារៈ', 'Edit item': 'កែប្រែសម្ភារៈ',
+  'Item details': 'ព័ត៌មានលម្អិតសម្ភារៈ', 'Item name': 'ឈ្មោះសម្ភារៈ', 'All categories': 'គ្រប់ប្រភេទ',
+  'All status': 'គ្រប់ស្ថានភាព', 'Sort by': 'តម្រៀបតាម', 'Remaining': 'នៅសល់',
+  'Total quantity': 'ចំនួនសរុប', 'Price': 'តម្លៃ', 'Total value': 'តម្លៃសរុប', 'Unit': 'ឯកតា',
+  'Quantity': 'ចំនួន', 'Stock in': 'ចូលស្តុក', 'Issued': 'ដកចេញ', 'Newly purchased': 'ទិញចូលថ្មី',
+  'Purchase date': 'ថ្ងៃខែទិញ', 'Image': 'រូបភាព', 'Choose image': 'ជ្រើសរើសរូបភាព',
+  'Remove image': 'លុបរូបភាព', 'View': 'មើល', 'Export Excel': 'ទាញយក Excel', 'Cards': 'កាត',
+  'Table': 'តារាង', 'Items': 'មុខសម្ភារៈ', 'Add stock': 'បន្ថែមស្តុក', 'Take out': 'ដកចេញ',
+  'Delete this item?': 'លុបសម្ភារៈនេះ?', 'Latest purchase': 'ការទិញចុងក្រោយ',
+  'Stock value': 'តម្លៃស្តុក', 'Need restock': 'ត្រូវបំពេញបន្ថែម', 'Close': 'បិទ', 'Confirm': 'បញ្ជាក់',
+  'Quantity to add': 'ចំនួនចូល', 'Quantity to take out': 'ចំនួនដកចេញ',
+  'Total (auto)': 'សរុប (ស្វ័យប្រវត្តិ)', 'Remaining (auto)': 'នៅសល់ (ស្វ័យប្រវត្តិ)',
+  'available': 'មានស្តុក', 'low': 'ជិតអស់', 'out': 'អស់ស្តុក', 'damaged': 'ខូច',
   // top bar
   'Welcome': 'សូមស្វាគមន៍', 'Welcome back': 'សូមស្វាគមន៍ការត្រឡប់មកវិញ', 'Sign out': 'ចាកចេញ',
   'Notifications': 'ការជូនដំណឹង', 'Mark all read': 'សម្គាល់ថាបានអានទាំងអស់',

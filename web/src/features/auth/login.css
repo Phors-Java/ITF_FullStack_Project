@@ -1,0 +1,34 @@
+.login-bg {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1.5rem;
+  position: relative; overflow: hidden; color: #fff;
+  background: linear-gradient(120deg, #0b1020, color-mix(in srgb, var(--brand) 55%, #0b1020), #1b1464, #0b1020);
+  background-size: 400% 400%; animation: loginShift 18s ease infinite;
+}
+.login-blob { position: absolute; border-radius: 50%; filter: blur(60px); opacity: .55; animation: loginFloat 14s ease-in-out infinite; }
+.login-blob.b1 { width: 380px; height: 380px; background: var(--brand); top: -90px; left: -90px; }
+.login-blob.b2 { width: 320px; height: 320px; background: #7c3aed; bottom: -90px; right: -60px; animation-delay: -4s; }
+.login-blob.b3 { width: 240px; height: 240px; background: #06b6d4; top: 55%; left: 58%; animation-delay: -8s; }
+.login-tools { position: absolute; top: 1rem; right: 1rem; z-index: 2; }
+.login-card {
+  position: relative; z-index: 1; width: 100%; max-width: 410px; padding: 2rem; border-radius: 1.25rem;
+  background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .25);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .35); animation: loginRise .6s ease both;
+}
+.login-card .form-control { background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .25); color: #fff; }
+.login-card .form-control::placeholder { color: rgba(255, 255, 255, .6); }
+.login-card .form-control:focus { background: rgba(255, 255, 255, .18); border-color: #fff; box-shadow: 0 0 0 .2rem rgba(255, 255, 255, .15); }
+.login-card .input-group-text { background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .25); color: #fff; }
+.login-card .btn-eye { border: 1px solid rgba(255, 255, 255, .25); background: rgba(255, 255, 255, .12); color: #fff; }
+.login-card .form-check-input { background-color: rgba(255, 255, 255, .15); border-color: rgba(255, 255, 255, .5); }
+.login-card .form-check-input:checked { background-color: var(--brand); border-color: #fff; }
+.login-btn {
+  border: 0; color: #fff; font-weight: 600; padding: .7rem; border-radius: .75rem;
+  background: linear-gradient(135deg, var(--brand), #7c3aed); transition: transform .15s, box-shadow .15s;
+}
+.login-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0, 0, 0, .35); color: #fff; }
+.login-btn:disabled { opacity: .7; }
+@keyframes loginShift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+@keyframes loginFloat { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(40px, -30px) scale(1.12); } }
+@keyframes loginRise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .login-bg, .login-blob, .login-card { animation: none; } }

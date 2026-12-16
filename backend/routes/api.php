@@ -241,3 +241,28 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\EnsureUserIsActive::clas
     Route::post('v1/notifications/read', [\App\Modules\Notifications\Controllers\NotificationController::class, 'markRead']);
     Route::get('v1/report/{category}', \App\Modules\Reports\Controllers\ReportController::class);
 });
+Route::middleware(['auth:sanctum', \App\Http\Middleware\EnsureUserIsActive::class])->group(function () {
+    Route::put('v1/profile/avatar', function (\Illuminate\Http\Request $r) {
+        $data = $r->validate(['image' => ['required', 'string', 'max:400000', 'regex:#^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$#']]);
+        $binary = base64_decode(substr($data['image'], strpos($data['image'], ',') + 1), true);
+        $info = $binary ? @getimagesizefromstring($binary) : false;
+        abort_unless($info && in_array($info['mime'], ['image/png', 'image/jpeg', 'image/webp'], true), 422, 'Invalid image');
+        \Illuminate\Support\Facades\DB::table('user_avatars')->updateOrInsert(['user_id' => $r->user()->id], ['image' => $data['image'], 'updated_at' => now()]);
+        \App\Models\AuditLog::record('avatar_updated', $r->user()->id);
+        return ['message' => 'Saved'];
+    });
+
+    Route::delete('v1/profile/avatar', function (\Illuminate\Http\Request $r) {
+        \Illuminate\Support\Facades\DB::table('user_avatars')->where('user_id', $r->user()->id)->delete();
+        \App\Models\AuditLog::record('avatar_removed', $r->user()->id);
+        return ['message' => 'Removed'];
+    });
+});
+Route::prefix('v1/inventory')->middleware(['auth:sanctum', \App\Http\Middleware\EnsureUserIsActive::class])->group(function () {
+    $c = \App\Modules\Inventory\Controllers\InventoryController::class;
+    Route::get('/', [$c, 'index']);
+    Route::post('/', [$c, 'store']);
+    Route::put('{id}', [$c, 'update'])->whereNumber('id');
+    Route::post('{id}/move', [$c, 'move'])->whereNumber('id');
+    Route::delete('{id}', [$c, 'destroy'])->whereNumber('id');
+});
