@@ -72,7 +72,7 @@ function ItemForm({ item, categories, onClose, onSaved }) {
     const body = {
       ...f,
       price: Number(f.price || 0), quantity: Number(f.quantity || 0), qty_in: Number(f.qty_in || 0),
-      qty_out: Number(f.qty_out || 0), qty_new: Number(f.qty_new || 0),
+      qty_out: Number(f.qty_out || 0), qty_new: item ? Number(f.qty_new || 0) : Number(f.quantity || 0),
       unit: f.unit || null, purchase_date: f.purchase_date || null, note: f.note || null, image: f.image || null,
     }
     try {
@@ -106,9 +106,9 @@ function ItemForm({ item, categories, onClose, onSaved }) {
             {text('unit', 'Unit', 'text', { maxLength: 30, placeholder: 'pcs, box, roll' })}
             {text('price', `${tr('Price')} (${CURRENCY})`, 'number', { min: 0, step: '0.01', required: true })}
             {text('quantity', 'Quantity', 'number', { min: 0, required: true })}
-            {text('qty_in', 'Stock in', 'number', { min: 0, required: true })}
-            {text('qty_out', 'Issued', 'number', { min: 0, required: true })}
-            {text('qty_new', 'Newly purchased', 'number', { min: 0, required: true })}
+            {item && text('qty_in', 'Stock in', 'number', { min: 0, required: true })}
+            {item && text('qty_out', 'Issued', 'number', { min: 0, required: true })}
+            {item && text('qty_new', 'Newly purchased', 'number', { min: 0, required: true })}
             {text('purchase_date', 'Purchase date', 'date')}
             <div className="col-md-6">
               <label className="form-label small mb-0">{tr('Status')}</label>

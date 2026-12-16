@@ -1,3 +1,4 @@
+import FooterForm from '../features/settings/FooterForm'
 import InventoryPage from '../features/inventory/InventoryPage'
 import DashboardPage from '../features/dashboard/DashboardPage'
 import RepairsPage from '../features/repairs/RepairsPage'
@@ -40,6 +41,6 @@ export const modules = [
   { id: 'users', label: 'Users', icon: 'people', group: 'Admin', admin: true, render: p => <UserAdmin me={p.user} /> },
   { id: 'audit', label: 'Audit', icon: 'journal-text', group: 'Admin', admin: true, render: () => <AuditPage /> },
   { id: 'backups', label: 'Backups', icon: 'database', group: 'Admin', admin: true, render: () => <BackupPage /> },
-  { id: 'settings', label: 'Settings', icon: 'gear', group: 'System', render: p => (<><SettingsPage user={p.user} />{p.user.is_admin && <BrandingForm />}</>) },
+  { id: 'settings', label: 'Settings', icon: 'gear', group: 'System', render: p => (<><SettingsPage user={p.user} />{p.user.is_admin && <><BrandingForm /><FooterForm /></>}</>) },
   { id: 'profile', label: 'Profile', icon: 'person-circle', group: 'System', hidden: true, render: p => <ProfilePage user={p.user} refresh={p.refresh} /> },
 ]

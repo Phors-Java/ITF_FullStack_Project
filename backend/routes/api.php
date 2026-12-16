@@ -266,3 +266,23 @@ Route::prefix('v1/inventory')->middleware(['auth:sanctum', \App\Http\Middleware\
     Route::post('{id}/move', [$c, 'move'])->whereNumber('id');
     Route::delete('{id}', [$c, 'destroy'])->whereNumber('id');
 });
+Route::post('v1/footer', function (\Illuminate\Http\Request $r) {
+    abort_unless($r->user()->hasRole('admin'), 403);
+    $data = $r->validate([
+        'text' => 'nullable|string|max:300',
+        'enabled' => 'required|boolean',
+        'speed' => 'required|in:slow,normal,fast',
+    ]);
+    $db = fn () => \Illuminate\Support\Facades\DB::table('settings');
+    $old = $db()->whereIn('key', ['footer_text', 'footer_enabled', 'footer_speed'])->pluck('value', 'key')->all();
+    $values = [
+        'footer_text' => (string) ($data['text'] ?? ''),
+        'footer_enabled' => $data['enabled'] ? '1' : '0',
+        'footer_speed' => $data['speed'],
+    ];
+    foreach ($values as $key => $value) {
+        $db()->updateOrInsert(['key' => $key], ['value' => $value]);
+    }
+    \App\Models\AuditLog::record('footer_updated', $r->user()->id, null, $old, $values);
+    return ['message' => 'Saved'];
+})->middleware(['auth:sanctum', \App\Http\Middleware\EnsureUserIsActive::class]);

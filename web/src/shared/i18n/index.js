@@ -1,4 +1,11 @@
 const km = {
+    'Footer': 'បាតទំព័រ', 'Footer text': 'អត្ថបទបាតទំព័រ', 'Show footer': 'បង្ហាញបាតទំព័រ',
+  'Scroll speed': 'ល្បឿនរត់', 'Slow': 'យឺត', 'Normal': 'ធម្មតា', 'Fast': 'លឿន',
+  'Save footer': 'រក្សាទុកបាតទំព័រ', 'Footer saved': 'បានរក្សាទុកបាតទំព័រ',
+  'Leave empty to hide the footer': 'ទុកទទេដើម្បីលាក់បាតទំព័រ',
+    'Live': 'ផ្ទាល់', 'Updated': 'ធ្វើបច្ចុប្បន្នភាព', 'Refresh': 'ផ្ទុកឡើងវិញ',
+  'Equipment health': 'សុខភាពសម្ភារៈ', 'Repairs trend': 'និន្នាការការជួសជុល',
+  'Speed trend': 'និន្នាការល្បឿនអ៊ីនធឺណិត', 'Inventory by category': 'សម្ភារៈ IT តាមប្រភេទ',
   // menu
   'Dashboard': 'ផ្ទាំងគ្រប់គ្រង', 'Repairs': 'ការជួសជុល', 'Equipment': 'សម្ភារៈ',
   'Inspection': 'ការត្រួតពិនិត្យ', 'Labs': 'បន្ទប់ Lab', 'Speed': 'ល្បឿនអ៊ីនធឺណិត',
@@ -30,6 +37,7 @@ const km = {
   'Quantity to add': 'ចំនួនចូល', 'Quantity to take out': 'ចំនួនដកចេញ',
   'Total (auto)': 'សរុប (ស្វ័យប្រវត្តិ)', 'Remaining (auto)': 'នៅសល់ (ស្វ័យប្រវត្តិ)',
   'available': 'មានស្តុក', 'low': 'ជិតអស់', 'out': 'អស់ស្តុក', 'damaged': 'ខូច',
+
   // top bar
   'Welcome': 'សូមស្វាគមន៍', 'Welcome back': 'សូមស្វាគមន៍ការត្រឡប់មកវិញ', 'Sign out': 'ចាកចេញ',
   'Notifications': 'ការជូនដំណឹង', 'Mark all read': 'សម្គាល់ថាបានអានទាំងអស់',

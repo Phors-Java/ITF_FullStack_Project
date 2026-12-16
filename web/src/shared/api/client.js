@@ -1,4 +1,4 @@
-import { getToken, clearToken } from './auth'
+import { getToken, clearToken } from '../auth'
 export async function api(path, options = {}) {
   const token = getToken()
   const res = await fetch('/api/v1' + path, {

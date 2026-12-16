@@ -1,3 +1,4 @@
+import Footer from './shared/components/Footer'
 import { useEffect, useState } from 'react'
 import Login from './features/auth/Login'
 import NotificationBell from './features/notifications/NotificationBell'
@@ -109,6 +110,7 @@ export default function App() {
           </div>
         </header>
         <main className="app-main" key={active.id}>{active.render(props)}</main>
+        <Footer />
       </div>
     </div>
   )
