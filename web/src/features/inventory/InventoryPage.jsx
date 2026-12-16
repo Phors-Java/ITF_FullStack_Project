@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { api } from '../../shared/api/client'
 import { tr } from '../../shared/i18n'
 import { resizeImage } from '../../shared/image'
@@ -207,7 +207,7 @@ function Details({ item, onClose, onEdit, canEdit }) {
             <div className="mb-3"><StatusBadge value={item.status} /></div>
             <Stock item={item} />
             <dl className="row small mt-3 mb-0">
-              {rows.map(([k, v]) => <><dt className="col-5" key={`k${k}`}>{tr(k)}</dt><dd className="col-7" key={`v${k}`}>{v}</dd></>)}
+              {rows.map(([k, v]) => <Fragment key={k}><dt className="col-5">{tr(k)}</dt><dd className="col-7">{v}</dd></Fragment>)}
             </dl>
           </div>
         </div>

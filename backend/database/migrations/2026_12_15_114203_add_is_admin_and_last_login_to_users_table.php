@@ -9,11 +9,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            if (!Schema::hasColumn('users', 'is_admin')) {
-                $table->boolean('is_admin')->default(false)->after('is_active');
+            if (! Schema::hasColumn('users', 'is_admin')) {
+                $table->boolean('is_admin')->default(false);
             }
-            if (!Schema::hasColumn('users', 'last_login')) {
-                $table->timestamp('last_login')->nullable()->after('updated_at');
+            if (! Schema::hasColumn('users', 'last_login')) {
+                $table->timestamp('last_login')->nullable();
             }
         });
     }
@@ -21,11 +21,10 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            if (Schema::hasColumn('users', 'last_login')) {
-                $table->dropColumn('last_login');
-            }
-            if (Schema::hasColumn('users', 'is_admin')) {
-                $table->dropColumn('is_admin');
+            foreach (['is_admin', 'last_login'] as $column) {
+                if (Schema::hasColumn('users', $column)) {
+                    $table->dropColumn($column);
+                }
             }
         });
     }
