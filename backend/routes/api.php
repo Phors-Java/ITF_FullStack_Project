@@ -294,3 +294,12 @@ Route::prefix('v1/staff')->middleware(['auth:sanctum', \App\Http\Middleware\Ensu
     Route::put('{id}', [$c, 'update'])->whereNumber('id');
     Route::delete('{id}', [$c, 'destroy'])->whereNumber('id');
 });
+Route::prefix('v1/documents')->middleware(['auth:sanctum', \App\Http\Middleware\EnsureUserIsActive::class])->group(function () {
+    $c = \App\Modules\Documents\Controllers\DocumentController::class;
+    Route::get('in/{id}/file', [$c, 'file'])->whereNumber('id');
+    Route::patch('out/{id}/done', [$c, 'markDone'])->whereNumber('id');
+    Route::get('{kind}', [$c, 'index'])->whereIn('kind', ['in', 'out']);
+    Route::post('{kind}', [$c, 'store'])->whereIn('kind', ['in', 'out']);
+    Route::post('{kind}/{id}', [$c, 'update'])->whereIn('kind', ['in', 'out'])->whereNumber('id');
+    Route::delete('{kind}/{id}', [$c, 'destroy'])->whereIn('kind', ['in', 'out'])->whereNumber('id');
+});
