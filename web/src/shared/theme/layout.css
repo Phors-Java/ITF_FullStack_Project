@@ -62,3 +62,8 @@
 .staff-photo { margin-top: -48px; }
 .staff-photo .avatar { border: 4px solid var(--bs-body-bg); }
 @media (prefers-reduced-motion: reduce) { .staff-card { transition: none; } }
+/* expenses */
+.exp-card { overflow: hidden; transition: transform .2s, box-shadow .2s; }
+.exp-card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(0, 0, 0, .2) !important; }
+.exp-top { padding: .9rem 1rem; color: #fff; }
+@media (prefers-reduced-motion: reduce) { .exp-card { transition: none; } }

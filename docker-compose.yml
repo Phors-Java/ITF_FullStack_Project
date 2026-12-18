@@ -1,0 +1,45 @@
+
+services:
+  db:
+    image: mariadb:10.4.32
+    container_name: msm-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: campus_it
+      MYSQL_USER: msm_user
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Please set DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Please set DB_ROOT_PASSWORD}
+    volumes:
+      - msm_db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: msm-backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      APP_KEY: ${APP_KEY:?Please set APP_KEY}
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_URL: http://localhost:8000
+      PORT: 8000
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: campus_it
+      DB_USERNAME: msm_user
+      DB_PASSWORD: ${DB_PASSWORD:?Please set DB_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  msm_db_data:

@@ -303,3 +303,13 @@ Route::prefix('v1/documents')->middleware(['auth:sanctum', \App\Http\Middleware\
     Route::post('{kind}/{id}', [$c, 'update'])->whereIn('kind', ['in', 'out'])->whereNumber('id');
     Route::delete('{kind}/{id}', [$c, 'destroy'])->whereIn('kind', ['in', 'out'])->whereNumber('id');
 });
+Route::prefix('v1/expenses')->middleware(['auth:sanctum', \App\Http\Middleware\EnsureUserIsActive::class])->group(function () {
+    $c = \App\Modules\Expenses\Controllers\ExpenseController::class;
+    Route::get('/', [$c, 'index']);
+    Route::post('/', [$c, 'store']);
+    Route::post('import', [$c, 'import']);
+    Route::get('{id}/receipt', [$c, 'receipt'])->whereNumber('id');
+    Route::patch('{id}/purchased', [$c, 'markPurchased'])->whereNumber('id');
+    Route::post('{id}', [$c, 'update'])->whereNumber('id');
+    Route::delete('{id}', [$c, 'destroy'])->whereNumber('id');
+});

@@ -1,4 +1,13 @@
 export const km = {
+    'Expenses': 'ការចំណាយ', 'Add expense': 'បន្ថែមការចំណាយ', 'Edit expense': 'កែប្រែការចំណាយ',
+  'Expense details': 'ព័ត៌មានលម្អិតការចំណាយ', 'Reason for expense': 'មូលហេតុនៃការចំណាយ',
+  'Buyer': 'អ្នកទិញ', 'Shop': 'ឈ្មោះហាង', 'Receipt': 'វិក្កយបត្រ ឬឯកសារ',
+  'Receipt files': 'PDF ឬរូបភាព (អតិបរមា ៥ MB)', 'No receipt': 'គ្មានវិក្កយបត្រ', 'With receipt': 'មានវិក្កយបត្រ',
+  'Purchased': 'បានទិញ', 'Unpaid': 'មិនទាន់ទូទាត់', 'Mark purchased': 'សម្គាល់ថាបានទិញ',
+  'Total spending': 'ការចំណាយសរុប', 'Period': 'រយៈពេល', 'Month': 'ខែ', 'Quarter': 'ត្រីមាស', 'Year': 'ឆ្នាំ',
+  'All time': 'គ្រប់ពេល', 'All buyers': 'អ្នកទិញទាំងអស់', 'Monthly spending': 'ការចំណាយប្រចាំខែ',
+  'Spending by category': 'ការចំណាយតាមប្រភេទ', 'Highest first': 'ចំនួនទឹកប្រាក់ច្រើនបំផុតមុន',
+  'Unit price': 'តម្លៃរាយ', 'Delete this expense?': 'លុបការចំណាយនេះ?', 'Summary': 'សង្ខេប', 'Other': 'ផ្សេងៗ',
     'Documents': 'ឯកសារ និងរបាយការណ៍', 'Incoming documents': 'ឯកសារចូល', 'Outgoing documents': 'ឯកសារចេញ',
   'Add incoming': 'បន្ថែមឯកសារចូល', 'Add outgoing': 'បន្ថែមឯកសារចេញ', 'Edit document': 'កែប្រែឯកសារ',
   'Document details': 'ព័ត៌មានលម្អិតឯកសារ', 'Document name': 'ឈ្មោះរបាយការណ៍ ឬឯកសារ',

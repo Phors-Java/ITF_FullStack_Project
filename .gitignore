@@ -1,1 +1,16 @@
+
+# Ignore backup files
+*.bak
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Docker local configuration
+docker-compose.override.yml
+
+# Local database data
+mysql-data/
+mariadb-data/
 *.bak
