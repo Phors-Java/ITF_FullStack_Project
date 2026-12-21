@@ -1,3 +1,4 @@
+import MonthlyPage from '../features/monthly/MonthlyPage'
 import ExpensesPage from '../features/expenses/ExpensesPage'
 import DocumentsPage from '../features/documents/DocumentsPage'
 import StaffPage from '../features/staff/StaffPage'
@@ -44,6 +45,7 @@ export const modules = [
   { id: 'staff', label: 'Technical Staff', icon: 'person-badge', group: 'Operations', perm: 'staff.view', render: p => <StaffPage user={p.user} /> },
   { id: 'documents', label: 'Documents', icon: 'folder2-open', group: 'Operations', perm: 'documents.view', render: p => <DocumentsPage user={p.user} /> },
   { id: 'expenses', label: 'Expenses', icon: 'wallet2', group: 'Operations', perm: 'expenses.view', render: p => <ExpensesPage user={p.user} /> },
+  { id: 'monthly', label: 'Monthly reports', icon: 'file-earmark-text', group: 'Operations', perm: 'monthly.view', render: p => <MonthlyPage user={p.user} /> },
   { id: 'users', label: 'Users', icon: 'people', group: 'Admin', admin: true, render: p => <UserAdmin me={p.user} /> },
   { id: 'audit', label: 'Audit', icon: 'journal-text', group: 'Admin', admin: true, render: () => <AuditPage /> },
   { id: 'backups', label: 'Backups', icon: 'database', group: 'Admin', admin: true, render: () => <BackupPage /> },

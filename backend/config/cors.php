@@ -20,8 +20,8 @@ return [
     'allowed_methods' => ['*'],
 'allowed_origins' => [
     'https://itf-full-stack-project.vercel.app',
+    'https://itf-full-stack-project-git-main-phors-java.vercel.app',
 ],
-
     'allowed_origins_patterns' => [],
 
     'allowed_headers' => ['*'],
