@@ -76,4 +76,4 @@ RUN mkdir -p storage/framework/cache \
 
 EXPOSE 10000
 
-CMD ["sh", "-c", "php artisan serve --host=0.0.0.0 --port=${PORT:-10000}"]
+CMD ["sh", "-c", "php artisan migrate --path=database/migrations/2030_01_15_000000_create_monthly_reports_tables.php --force && php artisan serve --host=0.0.0.0 --port=${PORT:-10000}"]
