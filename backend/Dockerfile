@@ -35,10 +35,10 @@ RUN composer dump-autoload --no-dev --optimize \
 # Stage 3: Laravel Production Runtime
 FROM php:8.4-cli-bookworm
 
-RUN apt-get update && apt-get install -y \
     ca-certificates \
     git \
     unzip \
+    default-mysql-client \
     libicu-dev \
     libonig-dev \
     libzip-dev \
