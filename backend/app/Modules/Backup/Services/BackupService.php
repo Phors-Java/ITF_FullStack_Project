@@ -29,7 +29,7 @@ class BackupService
         $path = storage_path("app/backups/$name");
         [$process, $args, $database] = self::client('mysqldump');
 
-        $result = $process->run([...$args, '--single-transaction', '--result-file=' . $path, $database]);
+       $result = $process->run([...$args, '--skip-lock-tables', '--result-file=' . $path, $database]);
         if ($result->failed()) {
             File::delete($path);
             throw new \RuntimeException('Backup failed: ' . $result->errorOutput());
