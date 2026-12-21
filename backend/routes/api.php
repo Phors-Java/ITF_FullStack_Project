@@ -313,3 +313,16 @@ Route::prefix('v1/expenses')->middleware(['auth:sanctum', \App\Http\Middleware\E
     Route::post('{id}', [$c, 'update'])->whereNumber('id');
     Route::delete('{id}', [$c, 'destroy'])->whereNumber('id');
 });
+Route::prefix('v1/monthly')->middleware(['auth:sanctum', \App\Http\Middleware\EnsureUserIsActive::class])->group(function () {
+    $c = \App\Modules\Monthly\Controllers\MonthlyController::class;
+    $report = ['unit' => 'it_office|it_faculty', 'month' => '\d{4}-(0[1-9]|1[0-2])'];
+    Route::get('logs', [$c, 'logs']);
+    Route::post('logs', [$c, 'storeLog']);
+    Route::put('logs/{id}', [$c, 'updateLog'])->whereNumber('id');
+    Route::delete('logs/{id}', [$c, 'destroyLog'])->whereNumber('id');
+    Route::get('suggestions', [$c, 'suggestions']);
+    Route::get('reports', [$c, 'index']);
+    Route::get('reports/{unit}/{month}', [$c, 'show'])->where($report);
+    Route::put('reports/{unit}/{month}', [$c, 'save'])->where($report);
+    Route::delete('reports/{id}', [$c, 'destroy'])->whereNumber('id');
+});
