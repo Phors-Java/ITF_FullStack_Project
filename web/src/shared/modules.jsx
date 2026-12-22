@@ -1,8 +1,8 @@
+
 import MonthlyPage from '../features/monthly/MonthlyPage'
 import ExpensesPage from '../features/expenses/ExpensesPage'
 import DocumentsPage from '../features/documents/DocumentsPage'
 import StaffPage from '../features/staff/StaffPage'
-import FooterForm from '../features/settings/FooterForm'
 import InventoryPage from '../features/inventory/InventoryPage'
 import DashboardPage from '../features/dashboard/DashboardPage'
 import RepairsPage from '../features/repairs/RepairsPage'
@@ -12,26 +12,63 @@ import UserAdmin from '../features/users/UserAdmin'
 import AuditPage from '../features/audit/AuditPage'
 import BackupPage from '../features/backup/BackupPage'
 import SettingsPage from '../features/settings/SettingsPage'
-import BrandingForm from '../features/settings/BrandingForm'
 import ProfilePage from '../features/profile/ProfilePage'
 import CrudPage from './components/CrudPage'
 
 const num = (name, label, step) => ({ name, label, type: 'number', step })
 const note = { name: 'note', label: 'Note' }
 
-const equipmentFields = [{ name: 'floor', label: 'Floor' }, { name: 'name', label: 'Equipment' }, num('qty_total', 'Total'), num('qty_repairable', 'Repairable'), num('qty_broken', 'Unrepairable'), note]
-const labFields = [{ name: 'lab', label: 'Lab', options: ['LAB1', 'LAB2'] }, { name: 'item', label: 'Item', options: ['student_pc', 'teacher_pc', 'chair'] }, num('qty_total', 'Total'), num('qty_broken', 'Broken'), note]
-const speedFields = [{ name: 'floor', label: 'Floor' }, num('download_mbps', 'Download Mbps', '0.01'), num('upload_mbps', 'Upload Mbps', '0.01'), num('ping_ms', 'Ping ms'), { name: 'measured_at', label: 'Measured at', type: 'datetime-local' }, note]
-const eventFields = [{ name: 'title', label: 'Title' }, { name: 'event_date', label: 'Event date', type: 'date' }, { name: 'due_date', label: 'Poster deadline', type: 'date' }, { name: 'status', label: 'Status', options: ['planned', 'designing', 'done'] }, note]
+const equipmentFields = [
+  { name: 'floor', label: 'Floor' },
+  { name: 'name', label: 'Equipment' },
+  num('qty_total', 'Total'),
+  num('qty_repairable', 'Repairable'),
+  num('qty_broken', 'Unrepairable'),
+  note,
+]
+
+const labFields = [
+  { name: 'lab', label: 'Lab', options: ['LAB1', 'LAB2'] },
+  { name: 'item', label: 'Item', options: ['student_pc', 'teacher_pc', 'chair'] },
+  num('qty_total', 'Total'),
+  num('qty_broken', 'Broken'),
+  note,
+]
+
+const speedFields = [
+  { name: 'floor', label: 'Floor' },
+  num('download_mbps', 'Download Mbps', '0.01'),
+  num('upload_mbps', 'Upload Mbps', '0.01'),
+  num('ping_ms', 'Ping ms'),
+  { name: 'measured_at', label: 'Measured at', type: 'datetime-local' },
+  note,
+]
+
+const eventFields = [
+  { name: 'title', label: 'Title' },
+  { name: 'event_date', label: 'Event date', type: 'date' },
+  { name: 'due_date', label: 'Poster deadline', type: 'date' },
+  { name: 'status', label: 'Status', options: ['planned', 'designing', 'done'] },
+  note,
+]
 
 const crud = (resource, title, fields) => p => (
-  <CrudPage resource={resource} title={title} fields={fields} canEdit={p.canEdit} canDelete={p.canDelete} />
+  <CrudPage
+    resource={resource}
+    title={title}
+    fields={fields}
+    canEdit={p.canEdit}
+    canDelete={p.canDelete}
+  />
 )
 
 // To add a module, add ONE entry here:
-//   id: URL name (#/id)   label / icon: sidebar (icons: https://icons.getbootstrap.com)
-//   group: sidebar heading   perm: needed permission   admin: true = admins only
-//   render: (props) => page, props = { user, canEdit, canDelete, refresh }
+// id: URL name (#/id)
+// label / icon: sidebar
+// group: sidebar heading
+// perm: needed permission
+// admin: true = admins only
+
 export const modules = [
   { id: 'dashboard', label: 'Dashboard', icon: 'speedometer2', group: 'Main', render: p => <DashboardPage {...p} /> },
   { id: 'repairs', label: 'Repairs', icon: 'tools', group: 'Operations', perm: 'repairs.view', render: p => <RepairsPage user={p.user} /> },
@@ -49,6 +86,9 @@ export const modules = [
   { id: 'users', label: 'Users', icon: 'people', group: 'Admin', admin: true, render: p => <UserAdmin me={p.user} /> },
   { id: 'audit', label: 'Audit', icon: 'journal-text', group: 'Admin', admin: true, render: () => <AuditPage /> },
   { id: 'backups', label: 'Backups', icon: 'database', group: 'Admin', admin: true, render: () => <BackupPage /> },
-  { id: 'settings', label: 'Settings', icon: 'gear', group: 'System', render: p => (<><SettingsPage user={p.user} />{p.user.is_admin && <><BrandingForm /><FooterForm /></>}</>) },
+
+  // Settings: use the new SettingsPage only
+  { id: 'settings', label: 'Settings', icon: 'gear', group: 'System', render: p => <SettingsPage user={p.user} /> },
+
   { id: 'profile', label: 'Profile', icon: 'person-circle', group: 'System', hidden: true, render: p => <ProfilePage user={p.user} refresh={p.refresh} /> },
 ]
