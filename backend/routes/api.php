@@ -53,11 +53,87 @@ Route::prefix('v1')->middleware(['auth:sanctum', EnsureUserIsActive::class])->gr
 |--------------------------------------------------------------------------
 */
 
+
+/*
+|--------------------------------------------------------------------------
+| Audit Logs
+|--------------------------------------------------------------------------
+*/
+
 Route::get('v1/audit-logs', function (Request $r) {
     abort_unless($r->user()->hasRole('admin'), 403);
 
-    return \App\Models\AuditLog::latest('id')->paginate(20);
+    $query = \App\Models\AuditLog::query()
+        ->leftJoin('users', 'users.id', '=', 'audit_logs.user_id')
+        ->select('audit_logs.*', 'users.name as user_name');
+
+    // Search by user, IP, action, target or keyword
+    if ($search = trim((string) $r->query('search', ''))) {
+        $query->where(function ($q) use ($search) {
+            $q->where('users.name', 'like', "%{$search}%")
+                ->orWhere('audit_logs.ip', 'like', "%{$search}%")
+                ->orWhere('audit_logs.action', 'like', "%{$search}%")
+                ->orWhere('audit_logs.target_type', 'like', "%{$search}%")
+                ->orWhere('audit_logs.target_id', 'like', "%{$search}%")
+                ->orWhere('audit_logs.user_agent', 'like', "%{$search}%");
+        });
+    }
+
+    // Filter by action
+    if ($action = $r->query('action')) {
+        $query->where('audit_logs.action', $action);
+    }
+
+    // Filter by date range
+    if ($from = $r->query('from')) {
+        $query->whereDate('audit_logs.created_at', '>=', $from);
+    }
+
+    if ($to = $r->query('to')) {
+        $query->whereDate('audit_logs.created_at', '<=', $to);
+    }
+
+    $filtered = (clone $query);
+
+    // KPI summary for all logs today and selected filter results
+    $today = now()->toDateString();
+
+    $summary = [
+        'today' => \App\Models\AuditLog::whereDate('created_at', $today)->count(),
+        'login_failed' => \App\Models\AuditLog::where('action', 'login_failed')
+            ->whereDate('created_at', $today)->count(),
+        'settings_changes' => \App\Models\AuditLog::whereIn('action', [
+            'branding_updated',
+            'footer_updated',
+            'monthly_defaults_updated',
+        ])->whereDate('created_at', $today)->count(),
+        'work_logs_reports' => \App\Models\AuditLog::whereIn('action', [
+            'work_log_created',
+            'monthly_report_created',
+            'monthly_report_updated',
+            'monthly_report_deleted',
+        ])->whereDate('created_at', $today)->count(),
+        'filtered_total' => (clone $filtered)->count('audit_logs.id'),
+    ];
+
+    // Export all filtered records when requested
+    if ($r->query('export') === 'json') {
+        return response()->json([
+            'summary' => $summary,
+            'data' => $filtered->orderByDesc('audit_logs.id')->get(),
+        ]);
+    }
+
+    return response()->json([
+        'summary' => $summary,
+        'data' => $query->orderByDesc('audit_logs.id')->paginate(20)->withQueryString()->items(),
+        'current_page' => $r->integer('page', 1),
+        'last_page' => max(1, (int) ceil((clone $query)->count('audit_logs.id') / 20)),
+        'per_page' => 20,
+        'total' => (clone $query)->count('audit_logs.id'),
+    ]);
 })->middleware(['auth:sanctum', EnsureUserIsActive::class]);
+
 
 /*
 |--------------------------------------------------------------------------
