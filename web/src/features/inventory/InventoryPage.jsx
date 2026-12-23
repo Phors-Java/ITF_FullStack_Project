@@ -9,24 +9,57 @@ const TONE = { available: 'success', low: 'warning', out: 'secondary', damaged: 
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Phnom_Penh' })
 const money = n => `${CURRENCY}${Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const blank = () => ({ name: '', category: '', unit: '', price: '', quantity: 0, qty_in: 0, qty_out: 0, qty_new: 0, purchase_date: '', status: 'available', note: '', image: '' })
+const needsRestock = i => ['low', 'out'].includes(i.status) || Number(i.remaining) <= 0
 
-function Thumb({ src, height = 150 }) {
-  if (src) return <img src={src} alt="" style={{ height, width: '100%', objectFit: 'cover' }} />
-  return <div className="d-flex align-items-center justify-content-center bg-body-secondary text-muted" style={{ height }}><i className="bi bi-image fs-1" /></div>
+function Thumb({ src, height = 165, fit = 'contain' }) {
+  if (src) {
+    return (
+      <div className="inv-thumb-wrap d-flex align-items-center justify-content-center bg-body-tertiary" style={{ height }}>
+        <img
+          src={src}
+          alt=""
+          className="inv-thumb-img"
+          style={{ height: '100%', width: '100%', objectFit: fit }}
+        />
+      </div>
+    )
+  }
+  return (
+    <div className="d-flex align-items-center justify-content-center bg-body-tertiary text-muted" style={{ height }}>
+      <i className="bi bi-image fs-1 opacity-50" />
+    </div>
+  )
 }
 
 function StatusBadge({ value }) {
-  return <span className={`badge text-bg-${TONE[value] || 'secondary'}`}>{tr(value)}</span>
+  const tone = TONE[value] || 'secondary'
+  return (
+    <span className={`badge rounded-pill bg-${tone}-subtle text-${tone}-emphasis border border-${tone}-subtle px-2 py-1`}>
+      <i className="bi bi-circle-fill me-1" style={{ fontSize: '0.45rem', verticalAlign: 'middle' }} />
+      {tr(value)}
+    </span>
+  )
 }
 
 function Stock({ item }) {
   const total = Number(item.total_qty)
   const left = Math.max(0, Number(item.remaining))
   const pct = total ? Math.min(100, (left / total) * 100) : 0
+  const barTone = left === 0 ? 'danger' : pct < 25 ? 'warning' : 'success'
   return (
     <div>
-      <div className="d-flex justify-content-between small"><span>{tr('Remaining')}</span><strong>{left} / {total}</strong></div>
-      <div className="progress" style={{ height: 6 }}><div className={`progress-bar bg-${left === 0 ? 'danger' : pct < 25 ? 'warning' : 'success'}`} style={{ width: `${pct}%` }} /></div>
+      <div className="d-flex justify-content-between align-items-center small mb-1">
+        <span className="text-muted">{tr('Remaining')}</span>
+        <span className="fw-semibold">
+          {left} <span className="text-muted fw-normal">/ {total}</span>
+        </span>
+      </div>
+      <div className="progress rounded-pill bg-body-tertiary" style={{ height: 7 }}>
+        <div
+          className={`progress-bar rounded-pill bg-${barTone}`}
+          style={{ width: `${pct}%`, transition: 'width 0.3s ease' }}
+        />
+      </div>
     </div>
   )
 }
@@ -35,10 +68,18 @@ function Modal({ title, onClose, children, large }) {
   return (
     <>
       <div className="modal-backdrop fade show" />
-      <div className="modal fade show d-block" tabIndex="-1" role="dialog" onMouseDown={e => e.target === e.currentTarget && onClose()}>
+      <div
+        className="modal fade show d-block"
+        tabIndex="-1"
+        role="dialog"
+        onMouseDown={e => e.target === e.currentTarget && onClose()}
+      >
         <div className={`modal-dialog modal-dialog-centered modal-dialog-scrollable ${large ? 'modal-lg' : ''}`}>
-          <div className="modal-content">
-            <div className="modal-header"><h5 className="modal-title">{title}</h5><button type="button" className="btn-close" onClick={onClose} aria-label={tr('Close')} /></div>
+          <div className="modal-content border-0 shadow-lg rounded-4">
+            <div className="modal-header border-bottom-0 pb-2">
+              <h5 className="modal-title fw-bold">{title}</h5>
+              <button type="button" className="btn-close" onClick={onClose} aria-label={tr('Close')} />
+            </div>
             {children}
           </div>
         </div>
@@ -86,7 +127,7 @@ function ItemForm({ item, categories, onClose, onSaved }) {
 
   const text = (k, label, type = 'text', extra = {}) => (
     <div className="col-md-6">
-      <label className="form-label small mb-0">{tr(label)}</label>
+      <label className="form-label small fw-medium mb-1">{tr(label)}</label>
       <input className="form-control" type={type} value={f[k]} onChange={e => set(k, e.target.value)} {...extra} />
     </div>
   )
@@ -94,12 +135,12 @@ function ItemForm({ item, categories, onClose, onSaved }) {
   return (
     <Modal title={tr(item ? 'Edit item' : 'Add item')} onClose={onClose} large>
       <form onSubmit={submit}>
-        <div className="modal-body">
-          {error && <div className="alert alert-danger">{error}</div>}
-          <div className="row g-2">
+        <div className="modal-body pt-2">
+          {error && <div className="alert alert-danger rounded-3 py-2">{error}</div>}
+          <div className="row g-3">
             {text('name', 'Item name', 'text', { required: true, maxLength: 150 })}
             <div className="col-md-6">
-              <label className="form-label small mb-0">{tr('Category')}</label>
+              <label className="form-label small fw-medium mb-1">{tr('Category')}</label>
               <input className="form-control" list="inv-categories" required maxLength="80" value={f.category} onChange={e => set('category', e.target.value)} />
               <datalist id="inv-categories">{categories.map(c => <option key={c} value={c} />)}</datalist>
             </div>
@@ -111,31 +152,42 @@ function ItemForm({ item, categories, onClose, onSaved }) {
             {item && text('qty_new', 'Newly purchased', 'number', { min: 0, required: true })}
             {text('purchase_date', 'Purchase date', 'date')}
             <div className="col-md-6">
-              <label className="form-label small mb-0">{tr('Status')}</label>
+              <label className="form-label small fw-medium mb-1">{tr('Status')}</label>
               <select className="form-select" value={f.status} onChange={e => set('status', e.target.value)}>
                 {STATUSES.map(s => <option key={s} value={s}>{tr(s)}</option>)}
               </select>
             </div>
             {text('note', 'Note', 'text', { maxLength: 255 })}
             <div className="col-12">
-              <div className="rounded border p-2 d-flex flex-wrap gap-3 small bg-body-tertiary">
+              <div className="rounded-3 border p-2 px-3 d-flex flex-wrap gap-3 small bg-body-tertiary">
                 <span>{tr('Total (auto)')}: <strong>{total}</strong></span>
                 <span className={left < 0 ? 'text-danger' : ''}>{tr('Remaining (auto)')}: <strong>{left}</strong></span>
-                <span>{tr('Total value')}: <strong>{money(total * Number(f.price || 0))}</strong></span>
+                <span>{tr('Total value')}: <strong className="text-primary">{money(total * Number(f.price || 0))}</strong></span>
               </div>
             </div>
             <div className="col-12 d-flex align-items-center gap-3">
-              <div style={{ width: 110, borderRadius: 8, overflow: 'hidden' }}><Thumb src={f.image} height={90} /></div>
+              <div className="border rounded-3 overflow-hidden" style={{ width: 112 }}>
+                <Thumb src={f.image} height={88} fit="cover" />
+              </div>
               <div>
-                <label className="btn btn-sm btn-outline-primary mb-1"><i className="bi bi-image" /> {tr('Choose image')}<input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={pick} /></label>
-                {f.image && <div><button type="button" className="btn btn-sm btn-link text-danger p-0" onClick={() => set('image', '')}>{tr('Remove image')}</button></div>}
+                <label className="btn btn-sm btn-outline-primary mb-1 rounded-pill px-3">
+                  <i className="bi bi-image me-1" /> {tr('Choose image')}
+                  <input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={pick} />
+                </label>
+                {f.image && (
+                  <div>
+                    <button type="button" className="btn btn-sm btn-link text-danger p-0" onClick={() => set('image', '')}>
+                      {tr('Remove image')}
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </div>
         </div>
-        <div className="modal-footer">
-          <button type="button" className="btn btn-secondary" onClick={onClose}>{tr('Cancel')}</button>
-          <button className="btn btn-primary" disabled={busy}>{tr('Save')}</button>
+        <div className="modal-footer border-top-0 pt-2">
+          <button type="button" className="btn btn-outline-secondary rounded-pill px-3" onClick={onClose}>{tr('Cancel')}</button>
+          <button className="btn btn-primary rounded-pill px-4" disabled={busy}>{tr('Save')}</button>
         </div>
       </form>
     </Modal>
@@ -170,21 +222,38 @@ function MoveForm({ item, mode, onClose, onSaved }) {
   return (
     <Modal title={`${tr(mode === 'in' ? 'Add stock' : 'Take out')}: ${item.name}`} onClose={onClose}>
       <form onSubmit={submit}>
-        <div className="modal-body">
-          {error && <div className="alert alert-danger">{error}</div>}
-          <div className="small text-muted mb-2">{tr('Remaining')}: {item.remaining}</div>
-          <label className="form-label small mb-0">{tr(mode === 'in' ? 'Quantity to add' : 'Quantity to take out')}</label>
-          <input className="form-control mb-2" type="number" min="1" max={mode === 'out' ? Math.max(1, item.remaining) : undefined} required value={quantity} onChange={e => setQuantity(e.target.value)} />
+        <div className="modal-body pt-2">
+          {error && <div className="alert alert-danger rounded-3 py-2">{error}</div>}
+          <div className="rounded-3 bg-body-tertiary border px-3 py-2 small mb-3 d-flex justify-content-between">
+            <span className="text-muted">{tr('Remaining')}</span>
+            <strong>{item.remaining}</strong>
+          </div>
+          <label className="form-label small fw-medium mb-1">{tr(mode === 'in' ? 'Quantity to add' : 'Quantity to take out')}</label>
+          <input
+            className="form-control mb-3"
+            type="number"
+            min="1"
+            max={mode === 'out' ? Math.max(1, item.remaining) : undefined}
+            required
+            value={quantity}
+            onChange={e => setQuantity(e.target.value)}
+          />
           {mode === 'in' && (
             <div className="row g-2">
-              <div className="col-6"><label className="form-label small mb-0">{tr('Purchase date')}</label><input className="form-control" type="date" required value={date} onChange={e => setDate(e.target.value)} /></div>
-              <div className="col-6"><label className="form-label small mb-0">{`${tr('Price')} (${CURRENCY})`}</label><input className="form-control" type="number" min="0" step="0.01" placeholder={String(item.price)} value={price} onChange={e => setPrice(e.target.value)} /></div>
+              <div className="col-6">
+                <label className="form-label small fw-medium mb-1">{tr('Purchase date')}</label>
+                <input className="form-control" type="date" required value={date} onChange={e => setDate(e.target.value)} />
+              </div>
+              <div className="col-6">
+                <label className="form-label small fw-medium mb-1">{`${tr('Price')} (${CURRENCY})`}</label>
+                <input className="form-control" type="number" min="0" step="0.01" placeholder={String(item.price)} value={price} onChange={e => setPrice(e.target.value)} />
+              </div>
             </div>
           )}
         </div>
-        <div className="modal-footer">
-          <button type="button" className="btn btn-secondary" onClick={onClose}>{tr('Cancel')}</button>
-          <button className="btn btn-primary" disabled={busy}>{tr('Confirm')}</button>
+        <div className="modal-footer border-top-0 pt-2">
+          <button type="button" className="btn btn-outline-secondary rounded-pill px-3" onClick={onClose}>{tr('Cancel')}</button>
+          <button className={`btn btn-${mode === 'in' ? 'success' : 'warning'} rounded-pill px-4`} disabled={busy}>{tr('Confirm')}</button>
         </div>
       </form>
     </Modal>
@@ -197,24 +266,53 @@ function Details({ item, onClose, onEdit, canEdit }) {
     ['Total quantity', item.total_qty], ['Remaining', item.remaining], ['Newly purchased', item.qty_new], ['Purchase date', item.purchase_date || '-'],
     ['Price', money(item.price)], ['Total value', money(item.total_value)], ['Note', item.note || '-'],
   ]
+  const lastMove = item.updated_at || item.last_moved_at || item.purchase_date
   return (
     <Modal title={tr('Item details')} onClose={onClose} large>
-      <div className="modal-body">
-        <div className="row g-3">
-          <div className="col-md-5"><div className="rounded overflow-hidden border"><Thumb src={item.image} height={260} /></div></div>
+      <div className="modal-body pt-2">
+        <div className="row g-4">
+          <div className="col-md-5">
+            <div className="rounded-4 overflow-hidden border">
+              <Thumb src={item.image} height={260} fit="contain" />
+            </div>
+          </div>
           <div className="col-md-7">
-            <h5 className="mb-1">{item.name}</h5>
-            <div className="mb-3"><StatusBadge value={item.status} /></div>
+            <h5 className="fw-bold mb-2">{item.name}</h5>
+            <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
+              <StatusBadge value={item.status} />
+              <span className="badge rounded-pill bg-body-tertiary text-body border">{item.category}</span>
+              {needsRestock(item) && (
+                <span className="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+                  Need restock
+                </span>
+              )}
+            </div>
             <Stock item={item} />
-            <dl className="row small mt-3 mb-0">
-              {rows.map(([k, v]) => <Fragment key={k}><dt className="col-5">{tr(k)}</dt><dd className="col-7">{v}</dd></Fragment>)}
+            {lastMove && (
+              <div className="rounded-3 bg-body-tertiary border px-3 py-2 small mt-3 text-muted">
+                <i className="bi bi-clock-history me-1" />
+                Last update: <strong className="text-body">{String(lastMove)}</strong>
+                {item.updated_by_name ? ` · ${item.updated_by_name}` : ''}
+              </div>
+            )}
+            <dl className="row small mt-3 mb-0 g-1">
+              {rows.map(([k, v]) => (
+                <Fragment key={k}>
+                  <dt className="col-5 text-muted fw-medium">{tr(k)}</dt>
+                  <dd className="col-7 mb-1 fw-semibold">{v}</dd>
+                </Fragment>
+              ))}
             </dl>
           </div>
         </div>
       </div>
-      <div className="modal-footer">
-        {canEdit && <button className="btn btn-outline-primary" onClick={onEdit}><i className="bi bi-pencil-square" /> {tr('Edit')}</button>}
-        <button className="btn btn-secondary" onClick={onClose}>{tr('Close')}</button>
+      <div className="modal-footer border-top-0 pt-2">
+        {canEdit && (
+          <button className="btn btn-outline-primary rounded-pill px-3" onClick={onEdit}>
+            <i className="bi bi-pencil-square me-1" /> {tr('Edit')}
+          </button>
+        )}
+        <button className="btn btn-secondary rounded-pill px-4" onClick={onClose}>{tr('Close')}</button>
       </div>
     </Modal>
   )
@@ -249,7 +347,7 @@ async function exportExcel(rows) {
 }
 
 export default function InventoryPage({ user }) {
-  const can = p => user.is_admin || user.permissions.includes(p)
+  const can = p => user?.is_admin || user?.permissions?.includes(p)
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -257,6 +355,7 @@ export default function InventoryPage({ user }) {
   const [category, setCategory] = useState('')
   const [status, setStatus] = useState('')
   const [sort, setSort] = useState('name')
+  const [restockOnly, setRestockOnly] = useState(false)
   const [view, setView] = useState(localStorage.getItem('inventory_view') || 'cards')
   const [modal, setModal] = useState(null)
 
@@ -264,12 +363,18 @@ export default function InventoryPage({ user }) {
   useEffect(() => { load() }, [])
   const changeView = v => { setView(v); localStorage.setItem('inventory_view', v) }
   const saved = () => { setModal(null); load() }
+  const hasFilters = Boolean(search || category || status || restockOnly)
+  const clearFilters = () => { setSearch(''); setCategory(''); setStatus(''); setRestockOnly(false) }
 
   const categories = useMemo(() => [...new Set(items.map(i => i.category))].sort(), [items])
   const shown = useMemo(() => {
     const q = search.trim().toLowerCase()
-    const list = items.filter(i => (!category || i.category === category) && (!status || i.status === status)
-      && (!q || [i.name, i.category, i.unit, i.note].join(' ').toLowerCase().includes(q)))
+    const list = items.filter(i =>
+      (!category || i.category === category) &&
+      (!status || i.status === status) &&
+      (!restockOnly || needsRestock(i)) &&
+      (!q || [i.name, i.category, i.unit, i.note].join(' ').toLowerCase().includes(q))
+    )
     const order = {
       name: (a, b) => a.name.localeCompare(b.name),
       remaining: (a, b) => Number(a.remaining) - Number(b.remaining),
@@ -277,7 +382,7 @@ export default function InventoryPage({ user }) {
       date: (a, b) => String(b.purchase_date || '').localeCompare(String(a.purchase_date || '')),
     }[sort]
     return [...list].sort(order)
-  }, [items, search, category, status, sort])
+  }, [items, search, category, status, restockOnly, sort])
 
   async function remove(item) {
     if (!window.confirm(`${tr('Delete this item?')} ${item.name}`)) return
@@ -290,98 +395,305 @@ export default function InventoryPage({ user }) {
     }
   }
 
+  const restockCount = useMemo(() => items.filter(needsRestock).length, [items])
+
   const stats = [
-    ['Items', shown.length, 'box-seam', 'primary'],
-    ['Remaining', shown.reduce((n, i) => n + Number(i.remaining), 0), 'stack', 'success'],
-    ['Stock value', money(shown.reduce((n, i) => n + Number(i.total_value), 0)), 'cash-coin', 'info'],
-    ['Need restock', shown.filter(i => ['low', 'out'].includes(i.status) || Number(i.remaining) <= 0).length, 'exclamation-triangle', 'warning'],
+    { key: 'items', label: 'Items', value: shown.length, icon: 'box-seam', tone: 'primary', clickable: false },
+    { key: 'remaining', label: 'Remaining', value: shown.reduce((n, i) => n + Number(i.remaining), 0), icon: 'stack', tone: 'success', clickable: false },
+    { key: 'value', label: 'Stock value', value: money(shown.reduce((n, i) => n + Number(i.total_value), 0)), icon: 'cash-coin', tone: 'info', clickable: false },
+    { key: 'restock', label: 'Need restock', value: restockCount, icon: 'exclamation-triangle', tone: 'warning', clickable: true },
   ]
 
   const actions = item => (
-    <div className="btn-group btn-group-sm">
-      <button className="btn btn-outline-primary" title={tr('View')} onClick={() => setModal({ type: 'view', item })}><i className="bi bi-eye" /></button>
-      {can('inventory.update') && <button className="btn btn-outline-secondary" title={tr('Edit')} onClick={() => setModal({ type: 'form', item })}><i className="bi bi-pencil-square" /></button>}
-      {can('inventory.update') && <button className="btn btn-outline-success" title={tr('Add stock')} onClick={() => setModal({ type: 'move', item, mode: 'in' })}><i className="bi bi-box-arrow-in-down" /></button>}
-      {can('inventory.update') && <button className="btn btn-outline-warning" title={tr('Take out')} onClick={() => setModal({ type: 'move', item, mode: 'out' })}><i className="bi bi-box-arrow-up" /></button>}
-      {user.is_admin && <button className="btn btn-outline-danger" title={tr('Delete')} onClick={() => remove(item)}><i className="bi bi-trash" /></button>}
+    <div className="d-flex flex-wrap gap-1">
+      <button className="btn btn-sm btn-outline-primary rounded-2" title={tr('View')} onClick={() => setModal({ type: 'view', item })}>
+        <i className="bi bi-eye" />
+      </button>
+      {can('inventory.update') && (
+        <button className="btn btn-sm btn-outline-secondary rounded-2" title={tr('Edit')} onClick={() => setModal({ type: 'form', item })}>
+          <i className="bi bi-pencil-square" />
+        </button>
+      )}
+      {can('inventory.update') && (
+        <button className="btn btn-sm btn-outline-success rounded-2" title={tr('Add stock')} onClick={() => setModal({ type: 'move', item, mode: 'in' })}>
+          <i className="bi bi-box-arrow-in-down" />
+        </button>
+      )}
+      {can('inventory.update') && (
+        <button className="btn btn-sm btn-outline-warning rounded-2" title={tr('Take out')} onClick={() => setModal({ type: 'move', item, mode: 'out' })}>
+          <i className="bi bi-box-arrow-up" />
+        </button>
+      )}
+      {user?.is_admin && (
+        <button className="btn btn-sm btn-outline-danger rounded-2 ms-auto" title={tr('Delete')} onClick={() => remove(item)}>
+          <i className="bi bi-trash" />
+        </button>
+      )}
     </div>
   )
 
   return (
-    <div>
+    <div style={{ paddingBottom: 88 }}>
+      <style>{`
+        .inv-kpi-card {
+          border: 1px solid var(--bs-border-color-translucent);
+          border-radius: 14px;
+          transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+        }
+        .inv-kpi-card:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 8px 20px rgba(0,0,0,0.12) !important;
+        }
+        .inv-kpi-clickable {
+          cursor: pointer;
+        }
+        .inv-kpi-active {
+          border-color: var(--bs-warning) !important;
+          box-shadow: 0 0 0 2px rgba(255, 193, 7, 0.25) !important;
+        }
+        .inv-item-card {
+          border: 1px solid var(--bs-border-color-translucent);
+          border-radius: 16px;
+          overflow: hidden;
+          transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+        }
+        .inv-item-card:hover {
+          transform: translateY(-3px);
+          box-shadow: 0 10px 24px rgba(0,0,0,0.18) !important;
+          border-color: var(--bs-primary-border-subtle);
+        }
+        .inv-thumb-wrap {
+          overflow: hidden;
+        }
+        .inv-thumb-img {
+          transition: transform 0.25s ease;
+        }
+        .inv-item-card:hover .inv-thumb-img {
+          transform: scale(1.04);
+        }
+      `}</style>
+
+      {/* Header */}
       <div className="d-flex flex-wrap gap-2 align-items-center mb-3">
-        <h4 className="mb-0 me-auto">{tr('IT Inventory')}</h4>
-        <div className="btn-group">
-          <button className={`btn btn-outline-secondary ${view === 'cards' ? 'active' : ''}`} onClick={() => changeView('cards')} title={tr('Cards')}><i className="bi bi-grid-3x3-gap" /></button>
-          <button className={`btn btn-outline-secondary ${view === 'table' ? 'active' : ''}`} onClick={() => changeView('table')} title={tr('Table')}><i className="bi bi-list-ul" /></button>
-        </div>
-        <button className="btn btn-outline-success" disabled={!shown.length} onClick={() => exportExcel(shown).catch(e => setError(e.message))}><i className="bi bi-file-earmark-excel" /> {tr('Export Excel')}</button>
-        {can('inventory.create') && <button className="btn btn-primary" onClick={() => setModal({ type: 'form', item: null })}><i className="bi bi-plus-lg" /> {tr('Add item')}</button>}
-      </div>
-
-      {error && <div className="alert alert-danger">{error}</div>}
-
-      <div className="row g-3 mb-3">
-        {stats.map(([label, value, icon, tone]) => (
-          <div className="col-6 col-xl-3" key={label}>
-            <div className="card border-0 shadow-sm h-100"><div className="card-body d-flex align-items-center gap-3">
-              <div className={`rounded-3 p-3 bg-${tone}-subtle text-${tone}-emphasis fs-4`}><i className={`bi bi-${icon}`} /></div>
-              <div><div className="fs-4 fw-semibold lh-1">{value}</div><div className="text-muted small mt-1">{tr(label)}</div></div>
-            </div></div>
+        <div className="me-auto">
+          <div className="d-flex align-items-center gap-2">
+            <h4 className="fw-bold mb-0">{tr('IT Inventory')}</h4>
+            {restockOnly && (
+              <button
+                type="button"
+                className="badge rounded-pill text-bg-warning border-0 px-2 py-1"
+                onClick={() => setRestockOnly(false)}
+                title="Click to show all items"
+              >
+                Need restock ×
+              </button>
+            )}
           </div>
-        ))}
-      </div>
-
-      <div className="row g-2 mb-3">
-        <div className="col-lg-4"><div className="input-group"><span className="input-group-text"><i className="bi bi-search" /></span><input className="form-control" placeholder={tr('Search')} value={search} onChange={e => setSearch(e.target.value)} /></div></div>
-        <div className="col-6 col-lg-3"><select className="form-select" value={category} onChange={e => setCategory(e.target.value)}><option value="">{tr('All categories')}</option>{categories.map(c => <option key={c}>{c}</option>)}</select></div>
-        <div className="col-6 col-lg-2"><select className="form-select" value={status} onChange={e => setStatus(e.target.value)}><option value="">{tr('All status')}</option>{STATUSES.map(s => <option key={s} value={s}>{tr(s)}</option>)}</select></div>
-        <div className="col-12 col-lg-3">
-          <select className="form-select" value={sort} onChange={e => setSort(e.target.value)} aria-label={tr('Sort by')}>
-            <option value="name">{tr('Sort by')}: {tr('Name')}</option><option value="remaining">{tr('Sort by')}: {tr('Remaining')}</option>
-            <option value="value">{tr('Sort by')}: {tr('Total value')}</option><option value="date">{tr('Sort by')}: {tr('Purchase date')}</option>
-          </select>
+          <div className="text-muted small">{shown.length} {tr('Items')}</div>
         </div>
+        <div className="btn-group">
+          <button className={`btn btn-outline-secondary ${view === 'cards' ? 'active' : ''}`} onClick={() => changeView('cards')} title={tr('Cards')}>
+            <i className="bi bi-grid-3x3-gap" />
+          </button>
+          <button className={`btn btn-outline-secondary ${view === 'table' ? 'active' : ''}`} onClick={() => changeView('table')} title={tr('Table')}>
+            <i className="bi bi-list-ul" />
+          </button>
+        </div>
+        <button className="btn btn-outline-success rounded-3" disabled={!shown.length} onClick={() => exportExcel(shown).catch(e => setError(e.message))}>
+          <i className="bi bi-file-earmark-excel me-1" /> {tr('Export Excel')}
+        </button>
+        {can('inventory.create') && (
+          <button className="btn btn-primary rounded-3 px-3" onClick={() => setModal({ type: 'form', item: null })}>
+            <i className="bi bi-plus-lg me-1" /> {tr('Add item')}
+          </button>
+        )}
       </div>
 
-      {loading ? <div className="text-center text-muted mt-5"><div className="spinner-border" /></div>
-        : shown.length === 0 ? <div className="text-center text-muted py-5"><i className="bi bi-inbox fs-1" /><div>{tr('No data')}</div></div>
-        : view === 'cards' ? (
-          <div className="row g-3">
-            {shown.map(i => (
-              <div className="col-sm-6 col-lg-4 col-xxl-3" key={i.id}>
-                <div className="card h-100 border-0 shadow-sm overflow-hidden">
-                  <div className="position-relative"><Thumb src={i.image} /><span className="position-absolute top-0 end-0 m-2"><StatusBadge value={i.status} /></span></div>
-                  <div className="card-body">
-                    <div className="fw-semibold text-truncate" title={i.name}>{i.name}</div>
-                    <span className="badge text-bg-light border mb-2">{i.category}</span>
-                    <Stock item={i} />
-                    <div className="d-flex justify-content-between small mt-2"><span className="text-muted">{tr('Price')}</span><span>{money(i.price)}</span></div>
-                    <div className="d-flex justify-content-between small"><span className="text-muted">{tr('Total value')}</span><strong>{money(i.total_value)}</strong></div>
-                    <div className="d-flex justify-content-between small"><span className="text-muted">{tr('Latest purchase')}</span><span>{i.purchase_date ? `${i.purchase_date} (+${i.qty_new})` : '-'}</span></div>
+      {error && <div className="alert alert-danger rounded-3 py-2">{error}</div>}
+
+      {/* KPI Cards */}
+      <div className="row g-3 mb-3">
+        {stats.map(s => {
+          const isActive = s.clickable && restockOnly
+          return (
+            <div className="col-6 col-xl-3" key={s.key}>
+              <div
+                className={`card inv-kpi-card shadow-sm h-100 ${s.clickable ? 'inv-kpi-clickable' : ''} ${isActive ? 'inv-kpi-active' : ''}`}
+                onClick={s.clickable ? () => setRestockOnly(prev => !prev) : undefined}
+                role={s.clickable ? 'button' : undefined}
+                tabIndex={s.clickable ? 0 : undefined}
+                onKeyDown={s.clickable ? e => (e.key === 'Enter' || e.key === ' ') && setRestockOnly(prev => !prev) : undefined}
+              >
+                <div className="card-body d-flex align-items-center gap-3 py-3">
+                  <div className={`rounded-3 d-flex align-items-center justify-content-center bg-${s.tone}-subtle text-${s.tone}-emphasis fs-4`} style={{ width: 52, height: 52 }}>
+                    <i className={`bi bi-${s.icon}`} />
                   </div>
-                  <div className="card-footer bg-transparent border-0 pt-0 pb-3">{actions(i)}</div>
+                  <div>
+                    <div className="fs-4 fw-bold lh-1">{s.value}</div>
+                    <div className="text-muted small mt-1">
+                      {tr(s.label)}
+                      {s.clickable && <span className="ms-1 opacity-75">({isActive ? 'ON' : 'Filter'})</span>}
+                    </div>
+                  </div>
                 </div>
               </div>
-            ))}
+            </div>
+          )
+        })}
+      </div>
+
+      {/* Filter Toolbar */}
+      <div className="card border shadow-sm rounded-4 mb-3">
+        <div className="card-body py-2 px-3">
+          <div className="row g-2 align-items-center">
+            <div className="col-lg-4">
+              <div className="input-group">
+                <span className="input-group-text bg-transparent border-end-0">
+                  <i className="bi bi-search text-muted" />
+                </span>
+                <input
+                  className="form-control border-start-0"
+                  placeholder={tr('Search')}
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="col-6 col-lg-3">
+              <select className="form-select" value={category} onChange={e => setCategory(e.target.value)}>
+                <option value="">{tr('All categories')}</option>
+                {categories.map(c => <option key={c}>{c}</option>)}
+              </select>
+            </div>
+            <div className="col-6 col-lg-2">
+              <select className="form-select" value={status} onChange={e => setStatus(e.target.value)}>
+                <option value="">{tr('All status')}</option>
+                {STATUSES.map(s => <option key={s} value={s}>{tr(s)}</option>)}
+              </select>
+            </div>
+            <div className="col-12 col-lg-3 d-flex gap-2">
+              <select className="form-select" value={sort} onChange={e => setSort(e.target.value)} aria-label={tr('Sort by')}>
+                <option value="name">{tr('Sort by')}: {tr('Name')}</option>
+                <option value="remaining">{tr('Sort by')}: {tr('Remaining')}</option>
+                <option value="value">{tr('Sort by')}: {tr('Total value')}</option>
+                <option value="date">{tr('Sort by')}: {tr('Purchase date')}</option>
+              </select>
+              {hasFilters && (
+                <button className="btn btn-outline-secondary" title="Clear filters" onClick={clearFilters}>
+                  <i className="bi bi-x-lg" />
+                </button>
+              )}
+            </div>
           </div>
-        ) : (
+        </div>
+      </div>
+
+      {/* Content */}
+      {loading ? (
+        <div className="text-center text-muted py-5"><div className="spinner-border" /></div>
+      ) : shown.length === 0 ? (
+        <div className="card border rounded-4 text-center text-muted py-5">
+          <div>
+            <i className="bi bi-inbox fs-1 opacity-50" />
+            <div className="mt-2">{tr('No data')}</div>
+            {hasFilters && (
+              <button type="button" className="btn btn-sm btn-outline-primary rounded-pill mt-2" onClick={clearFilters}>
+                Clear filters
+              </button>
+            )}
+          </div>
+        </div>
+      ) : view === 'cards' ? (
+        <div className="row g-3">
+          {shown.map(i => (
+            <div className="col-sm-6 col-lg-4 col-xxl-3" key={i.id}>
+              <div className="card inv-item-card h-100 shadow-sm">
+                <div className="position-relative border-bottom">
+                  <Thumb src={i.image} height={175} fit="contain" />
+                  <span className="position-absolute top-0 end-0 m-2">
+                    <StatusBadge value={i.status} />
+                  </span>
+                </div>
+                <div className="card-body d-flex flex-column gap-2 p-3">
+                  <div>
+                    <div className="fw-bold text-truncate" title={i.name}>{i.name}</div>
+                    <span className="badge rounded-pill bg-body-tertiary text-body border mt-1 fw-normal">
+                      {i.category}
+                    </span>
+                  </div>
+                  <Stock item={i} />
+                  <div className="border-top pt-2 mt-1 d-flex flex-column gap-1 small">
+                    <div className="d-flex justify-content-between">
+                      <span className="text-muted">{tr('Price')}</span>
+                      <span>{money(i.price)}</span>
+                    </div>
+                    <div className="d-flex justify-content-between">
+                      <span className="text-muted">{tr('Total value')}</span>
+                      <strong className="text-primary">{money(i.total_value)}</strong>
+                    </div>
+                    <div className="d-flex justify-content-between">
+                      <span className="text-muted">{tr('Latest purchase')}</span>
+                      <span className="text-end">{i.purchase_date ? `${i.purchase_date} (+${i.qty_new})` : '-'}</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="card-footer bg-transparent border-top-0 pt-0 px-3 pb-3">
+                  {actions(i)}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="card border rounded-4 shadow-sm overflow-hidden">
           <div className="table-responsive">
-            <table className="table table-sm table-hover align-middle">
-              <thead><tr><th></th><th>{tr('Name')}</th><th>{tr('Category')}</th><th>{tr('Quantity')}</th><th>{tr('Stock in')}</th><th>{tr('Issued')}</th><th>{tr('Remaining')}</th><th>{tr('Newly purchased')}</th><th>{tr('Purchase date')}</th><th>{tr('Status')}</th><th>{tr('Price')}</th><th>{tr('Total value')}</th><th></th></tr></thead>
+            <table className="table table-hover align-middle mb-0">
+              <thead className="table-light">
+                <tr>
+                  <th style={{ width: 64 }}></th>
+                  <th>{tr('Name')}</th>
+                  <th>{tr('Category')}</th>
+                  <th>{tr('Quantity')}</th>
+                  <th>{tr('Stock in')}</th>
+                  <th>{tr('Issued')}</th>
+                  <th>{tr('Remaining')}</th>
+                  <th>{tr('Newly purchased')}</th>
+                  <th>{tr('Purchase date')}</th>
+                  <th>{tr('Status')}</th>
+                  <th>{tr('Price')}</th>
+                  <th>{tr('Total value')}</th>
+                  <th className="text-end"></th>
+                </tr>
+              </thead>
               <tbody>
                 {shown.map(i => (
                   <tr key={i.id}>
-                    <td style={{ width: 54 }}><div style={{ width: 44, height: 44, borderRadius: 6, overflow: 'hidden' }}><Thumb src={i.image} height={44} /></div></td>
-                    <td>{i.name}</td><td>{i.category}</td><td>{i.quantity}</td><td>{i.qty_in}</td><td>{i.qty_out}</td><td><strong>{i.remaining}</strong></td>
-                    <td>{i.qty_new}</td><td>{i.purchase_date || '-'}</td><td><StatusBadge value={i.status} /></td><td>{money(i.price)}</td><td>{money(i.total_value)}</td>
-                    <td className="text-nowrap">{actions(i)}</td>
+                    <td>
+                      <div className="rounded-2 overflow-hidden border" style={{ width: 46, height: 46 }}>
+                        <Thumb src={i.image} height={46} fit="cover" />
+                      </div>
+                    </td>
+                    <td className="fw-semibold">{i.name}</td>
+                    <td>
+                      <span className="badge rounded-pill bg-body-tertiary text-body border fw-normal">{i.category}</span>
+                    </td>
+                    <td>{i.quantity}</td>
+                    <td>{i.qty_in}</td>
+                    <td>{i.qty_out}</td>
+                    <td><strong>{i.remaining}</strong></td>
+                    <td>{i.qty_new}</td>
+                    <td className="text-nowrap">{i.purchase_date || '-'}</td>
+                    <td><StatusBadge value={i.status} /></td>
+                    <td className="text-nowrap">{money(i.price)}</td>
+                    <td className="text-nowrap fw-semibold text-primary">{money(i.total_value)}</td>
+                    <td className="text-nowrap text-end">{actions(i)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        )}
+        </div>
+      )}
 
       {modal?.type === 'form' && <ItemForm item={modal.item} categories={categories} onClose={() => setModal(null)} onSaved={saved} />}
       {modal?.type === 'move' && <MoveForm item={modal.item} mode={modal.mode} onClose={() => setModal(null)} onSaved={saved} />}
