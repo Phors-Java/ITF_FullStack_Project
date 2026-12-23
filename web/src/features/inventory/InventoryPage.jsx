@@ -6,6 +6,12 @@ import { resizeImage } from '../../shared/image'
 const CURRENCY = '$'
 const STATUSES = ['available', 'low', 'out', 'damaged']
 const TONE = { available: 'success', low: 'warning', out: 'secondary', damaged: 'danger' }
+const KPI_GRADIENTS = {
+  primary: 'linear-gradient(135deg, #6b5ce7 0%, #3b82f6 100%)',
+  success: 'linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%)',
+  info: 'linear-gradient(135deg, #ec4899 0%, #fb7185 100%)',
+  warning: 'linear-gradient(135deg, #f97316 0%, #facc15 100%)',
+}
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Phnom_Penh' })
 const money = n => `${CURRENCY}${Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const blank = () => ({ name: '', category: '', unit: '', price: '', quantity: 0, qty_in: 0, qty_out: 0, qty_new: 0, purchase_date: '', status: 'available', note: '', image: '' })
@@ -435,31 +441,86 @@ export default function InventoryPage({ user }) {
   return (
     <div style={{ paddingBottom: 88 }}>
       <style>{`
+        .inv-glass-shell {
+          position: relative;
+          border-radius: 22px;
+          padding: 16px;
+          background: color-mix(in srgb, var(--bs-body-bg) 78%, transparent);
+          border: 1px solid rgba(255, 255, 255, 0.14);
+          box-shadow: 0 14px 36px rgba(2, 6, 23, 0.24);
+          backdrop-filter: blur(14px);
+          -webkit-backdrop-filter: blur(14px);
+        }
         .inv-kpi-card {
-          border: 1px solid var(--bs-border-color-translucent);
-          border-radius: 14px;
-          transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+          position: relative;
+          overflow: hidden;
+          border: 1px solid rgba(255, 255, 255, 0.28);
+          border-radius: 20px;
+          color: #fff;
+          min-height: 132px;
+          box-shadow: 0 12px 28px rgba(15, 23, 42, 0.28);
+          transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+        .inv-kpi-card::before,
+        .inv-kpi-card::after {
+          content: "";
+          position: absolute;
+          border-radius: 50%;
+          pointer-events: none;
+          backdrop-filter: blur(4px);
+        }
+        .inv-kpi-card::before {
+          width: 148px;
+          height: 148px;
+          right: -36px;
+          top: -42px;
+          background: radial-gradient(circle, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.06) 72%);
+          border: 1px solid rgba(255, 255, 255, 0.22);
+        }
+        .inv-kpi-card::after {
+          width: 104px;
+          height: 104px;
+          right: 28px;
+          bottom: -48px;
+          background: radial-gradient(circle, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.03) 75%);
+          border: 1px solid rgba(255, 255, 255, 0.16);
+        }
+        .inv-kpi-glass-sheen {
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(160deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.04) 48%, rgba(15, 23, 42, 0.14) 100%);
+          pointer-events: none;
         }
         .inv-kpi-card:hover {
-          transform: translateY(-2px);
-          box-shadow: 0 8px 20px rgba(0,0,0,0.12) !important;
+          transform: translateY(-3px);
+          box-shadow: 0 18px 34px rgba(15, 23, 42, 0.36);
         }
         .inv-kpi-clickable {
           cursor: pointer;
         }
         .inv-kpi-active {
-          border-color: var(--bs-warning) !important;
-          box-shadow: 0 0 0 2px rgba(255, 193, 7, 0.25) !important;
+          outline: 3px solid rgba(255, 255, 255, 0.92);
+          outline-offset: -3px;
+        }
+        .inv-glass-panel {
+          border-radius: 18px;
+          border: 1px solid rgba(255, 255, 255, 0.14);
+          background: color-mix(in srgb, var(--bs-body-bg) 82%, transparent);
+          backdrop-filter: blur(10px);
+          -webkit-backdrop-filter: blur(10px);
         }
         .inv-item-card {
-          border: 1px solid var(--bs-border-color-translucent);
-          border-radius: 16px;
+          border: 1px solid rgba(255, 255, 255, 0.14);
+          border-radius: 18px;
           overflow: hidden;
+          background: color-mix(in srgb, var(--bs-body-bg) 86%, transparent);
+          backdrop-filter: blur(10px);
+          -webkit-backdrop-filter: blur(10px);
           transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
         }
         .inv-item-card:hover {
           transform: translateY(-3px);
-          box-shadow: 0 10px 24px rgba(0,0,0,0.18) !important;
+          box-shadow: 0 12px 26px rgba(2, 6, 23, 0.22) !important;
           border-color: var(--bs-primary-border-subtle);
         }
         .inv-thumb-wrap {
@@ -473,227 +534,233 @@ export default function InventoryPage({ user }) {
         }
       `}</style>
 
-      {/* Header */}
-      <div className="d-flex flex-wrap gap-2 align-items-center mb-3">
-        <div className="me-auto">
-          <div className="d-flex align-items-center gap-2">
-            <h4 className="fw-bold mb-0">{tr('IT Inventory')}</h4>
-            {restockOnly && (
-              <button
-                type="button"
-                className="badge rounded-pill text-bg-warning border-0 px-2 py-1"
-                onClick={() => setRestockOnly(false)}
-                title="Click to show all items"
-              >
-                Need restock ×
-              </button>
-            )}
+      <div className="inv-glass-shell">
+        {/* Header */}
+        <div className="d-flex flex-wrap gap-2 align-items-center mb-3">
+          <div className="me-auto">
+            <div className="d-flex align-items-center gap-2">
+              <h4 className="fw-bold mb-0">{tr('IT Inventory')}</h4>
+              {restockOnly && (
+                <button
+                  type="button"
+                  className="badge rounded-pill text-bg-warning border-0 px-2 py-1"
+                  onClick={() => setRestockOnly(false)}
+                  title="Click to show all items"
+                >
+                  Need restock ×
+                </button>
+              )}
+            </div>
+            <div className="text-muted small">{shown.length} {tr('Items')}</div>
           </div>
-          <div className="text-muted small">{shown.length} {tr('Items')}</div>
+          <div className="btn-group">
+            <button className={`btn btn-outline-secondary ${view === 'cards' ? 'active' : ''}`} onClick={() => changeView('cards')} title={tr('Cards')}>
+              <i className="bi bi-grid-3x3-gap" />
+            </button>
+            <button className={`btn btn-outline-secondary ${view === 'table' ? 'active' : ''}`} onClick={() => changeView('table')} title={tr('Table')}>
+              <i className="bi bi-list-ul" />
+            </button>
+          </div>
+          <button className="btn btn-outline-success rounded-3" disabled={!shown.length} onClick={() => exportExcel(shown).catch(e => setError(e.message))}>
+            <i className="bi bi-file-earmark-excel me-1" /> {tr('Export Excel')}
+          </button>
+          {can('inventory.create') && (
+            <button className="btn btn-primary rounded-3 px-3" onClick={() => setModal({ type: 'form', item: null })}>
+              <i className="bi bi-plus-lg me-1" /> {tr('Add item')}
+            </button>
+          )}
         </div>
-        <div className="btn-group">
-          <button className={`btn btn-outline-secondary ${view === 'cards' ? 'active' : ''}`} onClick={() => changeView('cards')} title={tr('Cards')}>
-            <i className="bi bi-grid-3x3-gap" />
-          </button>
-          <button className={`btn btn-outline-secondary ${view === 'table' ? 'active' : ''}`} onClick={() => changeView('table')} title={tr('Table')}>
-            <i className="bi bi-list-ul" />
-          </button>
-        </div>
-        <button className="btn btn-outline-success rounded-3" disabled={!shown.length} onClick={() => exportExcel(shown).catch(e => setError(e.message))}>
-          <i className="bi bi-file-earmark-excel me-1" /> {tr('Export Excel')}
-        </button>
-        {can('inventory.create') && (
-          <button className="btn btn-primary rounded-3 px-3" onClick={() => setModal({ type: 'form', item: null })}>
-            <i className="bi bi-plus-lg me-1" /> {tr('Add item')}
-          </button>
-        )}
-      </div>
 
-      {error && <div className="alert alert-danger rounded-3 py-2">{error}</div>}
+        {error && <div className="alert alert-danger rounded-3 py-2">{error}</div>}
 
-      {/* KPI Cards */}
-      <div className="row g-3 mb-3">
-        {stats.map(s => {
-          const isActive = s.clickable && restockOnly
-          return (
-            <div className="col-6 col-xl-3" key={s.key}>
-              <div
-                className={`card inv-kpi-card shadow-sm h-100 ${s.clickable ? 'inv-kpi-clickable' : ''} ${isActive ? 'inv-kpi-active' : ''}`}
-                onClick={s.clickable ? () => setRestockOnly(prev => !prev) : undefined}
-                role={s.clickable ? 'button' : undefined}
-                tabIndex={s.clickable ? 0 : undefined}
-                onKeyDown={s.clickable ? e => (e.key === 'Enter' || e.key === ' ') && setRestockOnly(prev => !prev) : undefined}
-              >
-                <div className="card-body d-flex align-items-center gap-3 py-3">
-                  <div className={`rounded-3 d-flex align-items-center justify-content-center bg-${s.tone}-subtle text-${s.tone}-emphasis fs-4`} style={{ width: 52, height: 52 }}>
-                    <i className={`bi bi-${s.icon}`} />
+        {/* KPI Cards */}
+        <div className="row g-3 mb-3">
+          {stats.map(s => {
+            const isActive = s.clickable && restockOnly
+            return (
+              <div className="col-6 col-xl-3" key={s.key}>
+                <div
+                  className={`inv-kpi-card p-3 p-md-4 d-flex flex-column justify-content-between ${s.clickable ? 'inv-kpi-clickable' : ''} ${isActive ? 'inv-kpi-active' : ''}`}
+                  style={{ background: KPI_GRADIENTS[s.tone] || KPI_GRADIENTS.primary }}
+                  onClick={s.clickable ? () => setRestockOnly(prev => !prev) : undefined}
+                  role={s.clickable ? 'button' : undefined}
+                  tabIndex={s.clickable ? 0 : undefined}
+                  onKeyDown={s.clickable ? e => (e.key === 'Enter' || e.key === ' ') && setRestockOnly(prev => !prev) : undefined}
+                >
+                  <span className="inv-kpi-glass-sheen" />
+                  <div className="position-relative" style={{ zIndex: 1 }}>
+                    <i className={`bi bi-${s.icon} fs-3`} />
                   </div>
-                  <div>
-                    <div className="fs-4 fw-bold lh-1">{s.value}</div>
-                    <div className="text-muted small mt-1">
+                  <div className="position-relative mt-3" style={{ zIndex: 1 }}>
+                    <div className="fs-2 fw-bold lh-1">{s.value}</div>
+                    <div className="small mt-1" style={{ opacity: 0.94 }}>
                       {tr(s.label)}
-                      {s.clickable && <span className="ms-1 opacity-75">({isActive ? 'ON' : 'Filter'})</span>}
+                      {s.clickable && (
+                        <span className="ms-2 badge rounded-pill bg-dark bg-opacity-25 text-white fw-normal">
+                          {isActive ? 'ON' : 'Filter'}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
-          )
-        })}
-      </div>
+            )
+          })}
+        </div>
 
-      {/* Filter Toolbar */}
-      <div className="card border shadow-sm rounded-4 mb-3">
-        <div className="card-body py-2 px-3">
-          <div className="row g-2 align-items-center">
-            <div className="col-lg-4">
-              <div className="input-group">
-                <span className="input-group-text bg-transparent border-end-0">
-                  <i className="bi bi-search text-muted" />
-                </span>
-                <input
-                  className="form-control border-start-0"
-                  placeholder={tr('Search')}
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                />
+        {/* Filter Toolbar */}
+        <div className="card inv-glass-panel shadow-sm mb-3">
+          <div className="card-body py-2 px-3">
+            <div className="row g-2 align-items-center">
+              <div className="col-lg-4">
+                <div className="input-group">
+                  <span className="input-group-text bg-transparent border-end-0">
+                    <i className="bi bi-search text-muted" />
+                  </span>
+                  <input
+                    className="form-control border-start-0"
+                    placeholder={tr('Search')}
+                    value={search}
+                    onChange={e => setSearch(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="col-6 col-lg-3">
+                <select className="form-select" value={category} onChange={e => setCategory(e.target.value)}>
+                  <option value="">{tr('All categories')}</option>
+                  {categories.map(c => <option key={c}>{c}</option>)}
+                </select>
+              </div>
+              <div className="col-6 col-lg-2">
+                <select className="form-select" value={status} onChange={e => setStatus(e.target.value)}>
+                  <option value="">{tr('All status')}</option>
+                  {STATUSES.map(s => <option key={s} value={s}>{tr(s)}</option>)}
+                </select>
+              </div>
+              <div className="col-12 col-lg-3 d-flex gap-2">
+                <select className="form-select" value={sort} onChange={e => setSort(e.target.value)} aria-label={tr('Sort by')}>
+                  <option value="name">{tr('Sort by')}: {tr('Name')}</option>
+                  <option value="remaining">{tr('Sort by')}: {tr('Remaining')}</option>
+                  <option value="value">{tr('Sort by')}: {tr('Total value')}</option>
+                  <option value="date">{tr('Sort by')}: {tr('Purchase date')}</option>
+                </select>
+                {hasFilters && (
+                  <button className="btn btn-outline-secondary" title="Clear filters" onClick={clearFilters}>
+                    <i className="bi bi-x-lg" />
+                  </button>
+                )}
               </div>
             </div>
-            <div className="col-6 col-lg-3">
-              <select className="form-select" value={category} onChange={e => setCategory(e.target.value)}>
-                <option value="">{tr('All categories')}</option>
-                {categories.map(c => <option key={c}>{c}</option>)}
-              </select>
-            </div>
-            <div className="col-6 col-lg-2">
-              <select className="form-select" value={status} onChange={e => setStatus(e.target.value)}>
-                <option value="">{tr('All status')}</option>
-                {STATUSES.map(s => <option key={s} value={s}>{tr(s)}</option>)}
-              </select>
-            </div>
-            <div className="col-12 col-lg-3 d-flex gap-2">
-              <select className="form-select" value={sort} onChange={e => setSort(e.target.value)} aria-label={tr('Sort by')}>
-                <option value="name">{tr('Sort by')}: {tr('Name')}</option>
-                <option value="remaining">{tr('Sort by')}: {tr('Remaining')}</option>
-                <option value="value">{tr('Sort by')}: {tr('Total value')}</option>
-                <option value="date">{tr('Sort by')}: {tr('Purchase date')}</option>
-              </select>
+          </div>
+        </div>
+
+        {/* Content */}
+        {loading ? (
+          <div className="text-center text-muted py-5"><div className="spinner-border" /></div>
+        ) : shown.length === 0 ? (
+          <div className="card inv-glass-panel text-center text-muted py-5">
+            <div>
+              <i className="bi bi-inbox fs-1 opacity-50" />
+              <div className="mt-2">{tr('No data')}</div>
               {hasFilters && (
-                <button className="btn btn-outline-secondary" title="Clear filters" onClick={clearFilters}>
-                  <i className="bi bi-x-lg" />
+                <button type="button" className="btn btn-sm btn-outline-primary rounded-pill mt-2" onClick={clearFilters}>
+                  Clear filters
                 </button>
               )}
             </div>
           </div>
-        </div>
-      </div>
-
-      {/* Content */}
-      {loading ? (
-        <div className="text-center text-muted py-5"><div className="spinner-border" /></div>
-      ) : shown.length === 0 ? (
-        <div className="card border rounded-4 text-center text-muted py-5">
-          <div>
-            <i className="bi bi-inbox fs-1 opacity-50" />
-            <div className="mt-2">{tr('No data')}</div>
-            {hasFilters && (
-              <button type="button" className="btn btn-sm btn-outline-primary rounded-pill mt-2" onClick={clearFilters}>
-                Clear filters
-              </button>
-            )}
-          </div>
-        </div>
-      ) : view === 'cards' ? (
-        <div className="row g-3">
-          {shown.map(i => (
-            <div className="col-sm-6 col-lg-4 col-xxl-3" key={i.id}>
-              <div className="card inv-item-card h-100 shadow-sm">
-                <div className="position-relative border-bottom">
-                  <Thumb src={i.image} height={175} fit="contain" />
-                  <span className="position-absolute top-0 end-0 m-2">
-                    <StatusBadge value={i.status} />
-                  </span>
-                </div>
-                <div className="card-body d-flex flex-column gap-2 p-3">
-                  <div>
-                    <div className="fw-bold text-truncate" title={i.name}>{i.name}</div>
-                    <span className="badge rounded-pill bg-body-tertiary text-body border mt-1 fw-normal">
-                      {i.category}
+        ) : view === 'cards' ? (
+          <div className="row g-3">
+            {shown.map(i => (
+              <div className="col-sm-6 col-lg-4 col-xxl-3" key={i.id}>
+                <div className="card inv-item-card h-100 shadow-sm">
+                  <div className="position-relative border-bottom">
+                    <Thumb src={i.image} height={175} fit="contain" />
+                    <span className="position-absolute top-0 end-0 m-2">
+                      <StatusBadge value={i.status} />
                     </span>
                   </div>
-                  <Stock item={i} />
-                  <div className="border-top pt-2 mt-1 d-flex flex-column gap-1 small">
-                    <div className="d-flex justify-content-between">
-                      <span className="text-muted">{tr('Price')}</span>
-                      <span>{money(i.price)}</span>
+                  <div className="card-body d-flex flex-column gap-2 p-3">
+                    <div>
+                      <div className="fw-bold text-truncate" title={i.name}>{i.name}</div>
+                      <span className="badge rounded-pill bg-body-tertiary text-body border mt-1 fw-normal">
+                        {i.category}
+                      </span>
                     </div>
-                    <div className="d-flex justify-content-between">
-                      <span className="text-muted">{tr('Total value')}</span>
-                      <strong className="text-primary">{money(i.total_value)}</strong>
-                    </div>
-                    <div className="d-flex justify-content-between">
-                      <span className="text-muted">{tr('Latest purchase')}</span>
-                      <span className="text-end">{i.purchase_date ? `${i.purchase_date} (+${i.qty_new})` : '-'}</span>
+                    <Stock item={i} />
+                    <div className="border-top pt-2 mt-1 d-flex flex-column gap-1 small">
+                      <div className="d-flex justify-content-between">
+                        <span className="text-muted">{tr('Price')}</span>
+                        <span>{money(i.price)}</span>
+                      </div>
+                      <div className="d-flex justify-content-between">
+                        <span className="text-muted">{tr('Total value')}</span>
+                        <strong className="text-primary">{money(i.total_value)}</strong>
+                      </div>
+                      <div className="d-flex justify-content-between">
+                        <span className="text-muted">{tr('Latest purchase')}</span>
+                        <span className="text-end">{i.purchase_date ? `${i.purchase_date} (+${i.qty_new})` : '-'}</span>
+                      </div>
                     </div>
                   </div>
-                </div>
-                <div className="card-footer bg-transparent border-top-0 pt-0 px-3 pb-3">
-                  {actions(i)}
+                  <div className="card-footer bg-transparent border-top-0 pt-0 px-3 pb-3">
+                    {actions(i)}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="card border rounded-4 shadow-sm overflow-hidden">
-          <div className="table-responsive">
-            <table className="table table-hover align-middle mb-0">
-              <thead className="table-light">
-                <tr>
-                  <th style={{ width: 64 }}></th>
-                  <th>{tr('Name')}</th>
-                  <th>{tr('Category')}</th>
-                  <th>{tr('Quantity')}</th>
-                  <th>{tr('Stock in')}</th>
-                  <th>{tr('Issued')}</th>
-                  <th>{tr('Remaining')}</th>
-                  <th>{tr('Newly purchased')}</th>
-                  <th>{tr('Purchase date')}</th>
-                  <th>{tr('Status')}</th>
-                  <th>{tr('Price')}</th>
-                  <th>{tr('Total value')}</th>
-                  <th className="text-end"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {shown.map(i => (
-                  <tr key={i.id}>
-                    <td>
-                      <div className="rounded-2 overflow-hidden border" style={{ width: 46, height: 46 }}>
-                        <Thumb src={i.image} height={46} fit="cover" />
-                      </div>
-                    </td>
-                    <td className="fw-semibold">{i.name}</td>
-                    <td>
-                      <span className="badge rounded-pill bg-body-tertiary text-body border fw-normal">{i.category}</span>
-                    </td>
-                    <td>{i.quantity}</td>
-                    <td>{i.qty_in}</td>
-                    <td>{i.qty_out}</td>
-                    <td><strong>{i.remaining}</strong></td>
-                    <td>{i.qty_new}</td>
-                    <td className="text-nowrap">{i.purchase_date || '-'}</td>
-                    <td><StatusBadge value={i.status} /></td>
-                    <td className="text-nowrap">{money(i.price)}</td>
-                    <td className="text-nowrap fw-semibold text-primary">{money(i.total_value)}</td>
-                    <td className="text-nowrap text-end">{actions(i)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            ))}
           </div>
-        </div>
-      )}
+        ) : (
+          <div className="card inv-glass-panel shadow-sm overflow-hidden">
+            <div className="table-responsive">
+              <table className="table table-hover align-middle mb-0">
+                <thead className="table-light">
+                  <tr>
+                    <th style={{ width: 64 }}></th>
+                    <th>{tr('Name')}</th>
+                    <th>{tr('Category')}</th>
+                    <th>{tr('Quantity')}</th>
+                    <th>{tr('Stock in')}</th>
+                    <th>{tr('Issued')}</th>
+                    <th>{tr('Remaining')}</th>
+                    <th>{tr('Newly purchased')}</th>
+                    <th>{tr('Purchase date')}</th>
+                    <th>{tr('Status')}</th>
+                    <th>{tr('Price')}</th>
+                    <th>{tr('Total value')}</th>
+                    <th className="text-end"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.map(i => (
+                    <tr key={i.id}>
+                      <td>
+                        <div className="rounded-2 overflow-hidden border" style={{ width: 46, height: 46 }}>
+                          <Thumb src={i.image} height={46} fit="cover" />
+                        </div>
+                      </td>
+                      <td className="fw-semibold">{i.name}</td>
+                      <td>
+                        <span className="badge rounded-pill bg-body-tertiary text-body border fw-normal">{i.category}</span>
+                      </td>
+                      <td>{i.quantity}</td>
+                      <td>{i.qty_in}</td>
+                      <td>{i.qty_out}</td>
+                      <td><strong>{i.remaining}</strong></td>
+                      <td>{i.qty_new}</td>
+                      <td className="text-nowrap">{i.purchase_date || '-'}</td>
+                      <td><StatusBadge value={i.status} /></td>
+                      <td className="text-nowrap">{money(i.price)}</td>
+                      <td className="text-nowrap fw-semibold text-primary">{money(i.total_value)}</td>
+                      <td className="text-nowrap text-end">{actions(i)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </div>
 
       {modal?.type === 'form' && <ItemForm item={modal.item} categories={categories} onClose={() => setModal(null)} onSaved={saved} />}
       {modal?.type === 'move' && <MoveForm item={modal.item} mode={modal.mode} onClose={() => setModal(null)} onSaved={saved} />}
