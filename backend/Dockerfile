@@ -27,9 +27,8 @@ RUN composer install \
 
 COPY . .
 
-RUN composer dump-autoload --no-dev --optimize \
-    && rm -f bootstrap/cache/packages.php bootstrap/cache/services.php \
-    && php artisan package:discover --ansi
+RUN composer dump-autoload --no-dev --optimize --no-scripts \
+    && rm -f bootstrap/cache/packages.php bootstrap/cache/services.php
 
 
 # Stage 3: Laravel Production Runtime
