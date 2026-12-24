@@ -104,9 +104,9 @@ function EditModal({ item, onClose, onSaved }) {
       await api(`/data/labs/${item.id}`, {
         method: 'PUT',
         body: JSON.stringify({
-          ...f,
-          total: Number(f.total || 0),
-          damaged: Number(f.damaged || 0),
+          lab: f.lab, item: f.equipment.trim(),
+          qty_total: Number(f.total || 0),
+          qty_broken: Number(f.damaged || 0),
           note: f.note.trim() || null,
         }),
       })
@@ -340,7 +340,7 @@ export default function LabsPage({ user }) {
     try {
       const res = await api('/data/labs')
       const list = Array.isArray(res) ? res : res?.data || []
-      setRows(list)
+      setRows(list.map(row => ({ ...row, equipment: row.equipment ?? row.item ?? '', total: row.total ?? row.qty_total ?? 0, damaged: row.damaged ?? row.qty_broken ?? 0 })))
     } catch (e) {
       setError(e.message || 'Failed to load labs')
       setRows([])
@@ -371,9 +371,9 @@ export default function LabsPage({ user }) {
       await api('/data/labs', {
         method: 'POST',
         body: JSON.stringify({
-          ...form,
-          total: Number(form.total || 0),
-          damaged: Number(form.damaged || 0),
+          lab: form.lab, item: form.equipment.trim(),
+          qty_total: Number(form.total || 0),
+          qty_broken: Number(form.damaged || 0),
           note: form.note.trim() || null,
         }),
       })
