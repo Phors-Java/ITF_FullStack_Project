@@ -594,7 +594,13 @@ Route::prefix('v1/inventory')->middleware(['auth:sanctum', EnsureUserIsActive::c
 |--------------------------------------------------------------------------
 */
 
+/*
+|--------------------------------------------------------------------------
+| Footer
+|--------------------------------------------------------------------------
+*/
 
+Route::post('v1/footer', function (Request $r) {
     abort_unless($r->user()->hasRole('admin'), 403);
 
     $data = $r->validate([
@@ -604,8 +610,11 @@ Route::prefix('v1/inventory')->middleware(['auth:sanctum', EnsureUserIsActive::c
     ]);
 
     $db = fn () => DB::table('settings');
-Route::post('v1/footer', function (Request $r) {
-    $old = $db()->whereIn('key', ['footer_text', 'footer_enabled', 'footer_speed'])->pluck('value', 'key')->all();
+
+    $old = $db()
+        ->whereIn('key', ['footer_text', 'footer_enabled', 'footer_speed'])
+        ->pluck('value', 'key')
+        ->all();
 
     $values = [
         'footer_text' => (string) ($data['text'] ?? ''),
@@ -614,10 +623,19 @@ Route::post('v1/footer', function (Request $r) {
     ];
 
     foreach ($values as $key => $value) {
-        $db()->updateOrInsert(['key' => $key], ['value' => $value]);
+        $db()->updateOrInsert(
+            ['key' => $key],
+            ['value' => $value]
+        );
     }
 
-    \App\Models\AuditLog::record('footer_updated', $r->user()->id, null, $old, $values);
+    \App\Models\AuditLog::record(
+        'footer_updated',
+        $r->user()->id,
+        null,
+        $old,
+        $values
+    );
 
     return ['message' => 'Saved'];
 })->middleware(['auth:sanctum', EnsureUserIsActive::class]);
@@ -796,4 +814,27 @@ Route::middleware(['auth:sanctum', EnsureUserIsActive::class])->group(function (
 
         return ['message' => 'Monthly report defaults saved successfully'];
     });
+    /*
+|--------------------------------------------------------------------------
+| Lab Daily Checklists
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware(['auth:sanctum', EnsureUserIsActive::class])->group(function () {
+    Route::get('v1/lab-checklists', [
+        \App\Http\Controllers\LabChecklistController::class,
+        'index'
+    ]);
+
+    Route::post('v1/lab-checklists', [
+        \App\Http\Controllers\LabChecklistController::class,
+        'store'
+    ]);
+
+    Route::delete('v1/lab-checklists/{id}', [
+        \App\Http\Controllers\LabChecklistController::class,
+        'destroy'
+    ])->whereNumber('id');
+});
+
 });
