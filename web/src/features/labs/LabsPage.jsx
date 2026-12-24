@@ -101,7 +101,7 @@ function EditModal({ item, onClose, onSaved }) {
     setBusy(true)
     setError('')
     try {
-      await api(`/labs/${item.id}`, {
+      await api(`/data/labs/${item.id}`, {
         method: 'PUT',
         body: JSON.stringify({
           ...f,
@@ -338,7 +338,7 @@ export default function LabsPage({ user }) {
     setLoading(true)
     setError('')
     try {
-      const res = await api('/labs')
+      const res = await api('/data/labs')
       const list = Array.isArray(res) ? res : res?.data || []
       setRows(list)
     } catch (e) {
@@ -368,7 +368,7 @@ export default function LabsPage({ user }) {
     setSaving(true)
     setError('')
     try {
-      await api('/labs', {
+      await api('/data/labs', {
         method: 'POST',
         body: JSON.stringify({
           ...form,
@@ -389,7 +389,7 @@ export default function LabsPage({ user }) {
   async function removeItem(item) {
     if (!window.confirm(`${t('Delete', 'លុប')} ${item.lab} - ${item.equipment}?`)) return
     try {
-      await api(`/labs/${item.id}`, { method: 'DELETE' })
+      await api(`/data/labs/${item.id}`, { method: 'DELETE' })
       await load()
     } catch (err) {
       setError(err.message || 'Failed to delete item')
