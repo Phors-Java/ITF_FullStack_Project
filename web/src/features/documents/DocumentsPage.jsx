@@ -6,6 +6,7 @@ import { tr } from '../../shared/i18n'
 const ALLOWED = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'jpg', 'jpeg', 'png', 'webp']
 const IMAGES = ['jpg', 'jpeg', 'png', 'webp']
 const MAX_BYTES = 5 * 1024 * 1024
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
 
 const KPI_GRADIENTS = {
   g1: 'linear-gradient(135deg, #6b5ce7 0%, #3b82f6 100%)',
@@ -36,14 +37,14 @@ function failure(res, data) {
 }
 
 async function sendForm(path, body) {
-  const res = await fetch(`/api/v1${path}`, { method: 'POST', headers: headers(), body })
+  const res = await fetch(`${API_BASE_URL}/api/v1${path}`, { method: 'POST', headers: headers(), body })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw failure(res, data)
   return data
 }
 
 async function fetchFile(id) {
-  const res = await fetch(`/api/v1/documents/in/${id}/file`, { headers: headers() })
+  const res = await fetch(`${API_BASE_URL}/api/v1/documents/in/${id}/file`, { headers: headers() })
   if (!res.ok) throw failure(res, {})
   return res.blob()
 }
