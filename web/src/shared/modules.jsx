@@ -75,7 +75,7 @@ export const modules = [
   { id: 'repairs', label: 'Repairs', icon: 'tools', group: 'Operations', perm: 'repairs.view', render: p => <RepairsPage user={p.user} /> },
   { id: 'equipment', label: 'Equipment', icon: 'hdd-network', group: 'Operations', perm: 'assets.view', render: crud('equipment', 'Equipment', equipmentFields) },
   { id: 'inspection', label: 'Inspection', icon: 'clipboard-check', group: 'Operations', perm: 'assets.view', render: p => <InspectionPage user={p.user} /> },
-  { id: 'labs', label: 'Labs', icon: 'pc-display', group: 'Operations', perm: 'labs.view', render: crud('labs', 'Labs', labFields) },{ id: 'labs', label: 'Labs', icon: 'pc-display', group: 'Operations', perm: 'labs.view', render: p => <LabsPage {...p} /> },
+  { id: 'labs', label: 'Labs', icon: 'pc-display', group: 'Operations', perm: 'labs.view', render: p => <LabsPage {...p} /> },
   { id: 'speed', label: 'Speed', icon: 'wifi', group: 'Operations', perm: 'speed_logs.view', render: crud('speed', 'Speed', speedFields) },
   { id: 'calendar', label: 'Calendar', icon: 'calendar-event', group: 'Operations', perm: 'events.view', render: crud('events', 'Calendar', eventFields) },
   { id: 'reports', label: 'Reports', icon: 'bar-chart-line', group: 'Operations', render: p => <ReportsPage user={p.user} /> },
