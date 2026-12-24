@@ -837,3 +837,15 @@ Route::middleware(['auth:sanctum', EnsureUserIsActive::class])->group(function (
 });
 
 });
+
+Route::prefix('v1')->middleware(['auth:sanctum', \App\Http\Middleware\EnsureUserIsActive::class])->group(function () {
+    $c = \App\Modules\Settings\Controllers\SettingsController::class;
+    Route::get('sessions', [$c, 'sessions']);
+    Route::post('sessions/revoke-others', [$c, 'revokeOthers']);
+    Route::delete('sessions/{id}', [$c, 'revoke'])->whereNumber('id');
+    Route::get('settings/report-defaults', [$c, 'reportDefaults']);
+    Route::put('settings/report-defaults/{unit}', [$c, 'saveDefaults'])->whereIn('unit', ['it_office', 'it_faculty']);
+    Route::get('system', [$c, 'system']);
+    Route::post('branding/reset', [$c, 'resetBranding']);
+    Route::delete('branding/logo', [$c, 'removeLogo']);
+});
