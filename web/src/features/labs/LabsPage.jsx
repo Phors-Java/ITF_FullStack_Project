@@ -57,6 +57,12 @@ const blankChecklistChecks = () => {
   return map
 }
 
+const countChecklistIssues = checks =>
+  CHECKLIST_ITEMS.reduce(
+    (sum, item) => sum + (SHIFTS.some(shift => checks?.[item.key]?.[shift.key] === 'issue') ? 1 : 0),
+    0
+  )
+
 function exportCsv(rows) {
   const headers = ['Lab', 'Equipment', 'Total', 'Damaged', 'Working', 'Note']
   const lines = [
@@ -278,7 +284,7 @@ function ChecklistReportModal({ log, onClose }) {
 }
 
 export default function LabsPage({ user }) {
-  const canManage = Boolean(user?.is_admin || user?.permissions?.includes('labs.manage') || user?.permissions?.includes('labs.update') || true)
+  const canManage = Boolean(user?.is_admin || user?.permissions?.includes('labs.manage') || user?.permissions?.includes('labs.update'))
 
   // 'ALL' | 'LAB1' | 'LAB2' | 'CHECKLIST'
   const [activeTab, setActiveTab] = useState(() => {
@@ -298,13 +304,9 @@ export default function LabsPage({ user }) {
   const [saving, setSaving] = useState(false)
 
   // Daily Checklist state (3 shifts + cleanliness + evidence + saved history)
-  const [checklistLogs, setChecklistLogs] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('msm_lab_checklists_v1') || '[]')
-    } catch {
-      return []
-    }
-  })
+  const [checklistLogs, setChecklistLogs] = useState([])
+  const [checklistLoading, setChecklistLoading] = useState(true)
+  const [chkSaving, setChkSaving] = useState(false)
   const [chkLab, setChkLab] = useState('LAB1')
   const [chkDate, setChkDate] = useState(todayStr())
   const [chkInspector, setChkInspector] = useState(user?.name || '')
@@ -314,6 +316,23 @@ export default function LabsPage({ user }) {
   const [chkChecks, setChkChecks] = useState(() => blankChecklistChecks())
   const [chkSavedMsg, setChkSavedMsg] = useState('')
   const [reportLog, setReportLog] = useState(null)
+
+  const loadChecklistReports = async () => {
+    setChecklistLoading(true)
+    try {
+      const res = await api('/lab-checklists')
+      const list = Array.isArray(res) ? res : res?.data || []
+      setChecklistLogs(list.map(log => ({
+        ...log,
+        issue_count: log.issue_count ?? countChecklistIssues(log.checks),
+      })))
+    } catch (e) {
+      setError(e.message || 'Failed to load checklist reports')
+      setChecklistLogs([])
+    } finally {
+      setChecklistLoading(false)
+    }
+  }
 
   const load = async () => {
     setLoading(true)
@@ -332,15 +351,8 @@ export default function LabsPage({ user }) {
 
   useEffect(() => {
     load()
+    loadChecklistReports()
   }, [])
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('msm_lab_checklists_v1', JSON.stringify(checklistLogs))
-    } catch {
-      // ignore storage quota errors
-    }
-  }, [checklistLogs])
 
   function selectTab(next) {
     setActiveTab(next)
@@ -455,32 +467,65 @@ export default function LabsPage({ user }) {
     }
   }
 
-  function saveChecklist(e) {
+  async function saveChecklist(e) {
     e.preventDefault()
-    const issueCount = CHECKLIST_ITEMS.reduce(
-      (sum, item) => sum + (SHIFTS.some(s => chkChecks[item.key]?.[s.key] === 'issue') ? 1 : 0),
-      0
-    )
-    const entry = {
-      id: `${Date.now()}`,
-      lab: chkLab,
-      date: chkDate,
-      inspector: chkInspector.trim() || 'IT Technician',
-      cleanliness: chkCleanliness,
-      summary_note: chkSummaryNote.trim(),
-      evidence_image: chkEvidence || null,
-      issue_count: issueCount,
-      checks: chkChecks,
-      created_at: new Date().toISOString(),
+    if (!canManage) {
+      setError('អ្នកមិនមានសិទ្ធិរក្សាទុក Checklist ទេ។')
+      return
     }
-    setChecklistLogs(prev => [entry, ...prev])
-    setChkSavedMsg(`បានរក្សាទុករបាយការណ៍ Check List សម្រាប់ ${chkLab} (${chkDate})`)
-    setTimeout(() => setChkSavedMsg(''), 3500)
+
+    setChkSaving(true)
+    setError('')
+    try {
+      const res = await api('/lab-checklists', {
+        method: 'POST',
+        body: JSON.stringify({
+          lab: chkLab,
+          date: chkDate,
+          inspector: chkInspector.trim(),
+          cleanliness: chkCleanliness,
+          summary_note: chkSummaryNote.trim() || null,
+          evidence_image: chkEvidence || null,
+          checks: chkChecks,
+        }),
+      })
+
+      const saved = res?.data
+      if (saved) {
+        setChecklistLogs(prev => [
+          { ...saved, issue_count: countChecklistIssues(saved.checks) },
+          ...prev,
+        ])
+      } else {
+        await loadChecklistReports()
+      }
+
+      setChkSavedMsg(`បានរក្សាទុករបាយការណ៍ Check List សម្រាប់ ${chkLab} (${chkDate})`)
+      setChkEvidence('')
+      setChkSummaryNote('')
+      setChkChecks(blankChecklistChecks())
+      window.setTimeout(() => setChkSavedMsg(''), 3500)
+    } catch (err) {
+      setError(err.message || 'Failed to save checklist')
+    } finally {
+      setChkSaving(false)
+    }
   }
 
-  function deleteChecklist(id) {
+  async function deleteChecklist(id) {
+    if (!canManage) {
+      setError('អ្នកមិនមានសិទ្ធិលុប Checklist ទេ។')
+      return
+    }
     if (!window.confirm('លុបរបាយការណ៍ Check List នេះ?')) return
-    setChecklistLogs(prev => prev.filter(x => x.id !== id))
+    setError('')
+    try {
+      await api(`/lab-checklists/${id}`, { method: 'DELETE' })
+      setChecklistLogs(prev => prev.filter(x => String(x.id) !== String(id)))
+      if (reportLog && String(reportLog.id) === String(id)) setReportLog(null)
+    } catch (err) {
+      setError(err.message || 'Failed to delete checklist')
+    }
   }
 
   const issueTotalInForm = useMemo(
@@ -794,10 +839,12 @@ export default function LabsPage({ user }) {
                             </td>
                             <td className="text-muted">{r.note || '-'}</td>
                             <td className="text-nowrap text-end">
-                              <div className="d-inline-flex gap-1">
-                                <button type="button" className="btn btn-sm btn-outline-primary rounded-2" onClick={() => setEditing(r)}>កែប្រែ</button>
-                                <button type="button" className="btn btn-sm btn-outline-danger rounded-2" onClick={() => removeItem(r)}>លុប</button>
-                              </div>
+                              {canManage && (
+                                <div className="d-inline-flex gap-1">
+                                  <button type="button" className="btn btn-sm btn-outline-primary rounded-2" onClick={() => setEditing(r)}>កែប្រែ</button>
+                                  <button type="button" className="btn btn-sm btn-outline-danger rounded-2" onClick={() => removeItem(r)}>លុប</button>
+                                </div>
+                              )}
                             </td>
                           </tr>
                         )
@@ -811,6 +858,7 @@ export default function LabsPage({ user }) {
         ) : (
           /* Daily Checklist Form + Saved Reports */
           <div className="d-flex flex-column gap-3">
+            {canManage ? (
             <form onSubmit={saveChecklist} className="card lab-glass-panel shadow-sm">
               <div className="card-body p-3 p-md-4">
                 <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -934,18 +982,28 @@ export default function LabsPage({ user }) {
                   >
                     កំណត់ ✓ ឡើងវិញ
                   </button>
-                  <button type="submit" className="btn btn-primary rounded-pill px-4">
-                    <i className="bi bi-check2-square me-1" /> រក្សាទុករបាយការណ៍ Check List
+                  <button type="submit" className="btn btn-primary rounded-pill px-4" disabled={chkSaving}>
+                    {chkSaving ? <span className="spinner-border spinner-border-sm me-2" /> : <i className="bi bi-check2-square me-1" />}
+                    {chkSaving ? 'កំពុងរក្សាទុក...' : 'រក្សាទុករបាយការណ៍ Check List'}
                   </button>
                 </div>
               </div>
             </form>
+            ) : (
+              <div className="alert alert-info rounded-3 mb-0">
+                អ្នកអាចមើលប្រវត្តិ Checklist បាន ប៉ុន្តែមិនមានសិទ្ធិបង្កើត ឬកែប្រែរបាយការណ៍ទេ។
+              </div>
+            )}
 
             {/* Saved Checklist Reports */}
             <div className="card lab-glass-panel shadow-sm">
               <div className="card-body p-3">
                 <h6 className="fw-bold mb-3">ប្រវត្តិរបាយការណ៍ Check List ({checklistLogs.length})</h6>
-                {checklistLogs.length === 0 ? (
+                {checklistLoading ? (
+                  <div className="text-muted small text-center py-3">
+                    <span className="spinner-border spinner-border-sm me-2" /> កំពុងទាញយករបាយការណ៍...
+                  </div>
+                ) : checklistLogs.length === 0 ? (
                   <div className="text-muted small text-center py-3">មិនទាន់មានរបាយការណ៍ Check List ដែលបានរក្សាទុកទេ។</div>
                 ) : (
                   <div className="table-responsive">
@@ -972,8 +1030,8 @@ export default function LabsPage({ user }) {
                               </span>
                             </td>
                             <td>
-                              <span className={`badge rounded-pill ${log.issue_count > 0 ? 'bg-danger-subtle text-danger-emphasis border border-danger-subtle' : 'bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle'}`}>
-                                {log.issue_count} មុខ
+                              <span className={`badge rounded-pill ${(log.issue_count ?? countChecklistIssues(log.checks)) > 0 ? 'bg-danger-subtle text-danger-emphasis border border-danger-subtle' : 'bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle'}`}>
+                                {log.issue_count ?? countChecklistIssues(log.checks)} មុខ
                               </span>
                             </td>
                             <td className="text-end text-nowrap">
@@ -981,9 +1039,11 @@ export default function LabsPage({ user }) {
                                 <button type="button" className="btn btn-sm btn-outline-primary rounded-2" onClick={() => setReportLog(log)}>
                                   <i className="bi bi-file-earmark-text me-1" /> មើល / Print
                                 </button>
-                                <button type="button" className="btn btn-sm btn-outline-danger rounded-2" onClick={() => deleteChecklist(log.id)}>
-                                  <i className="bi bi-trash" />
-                                </button>
+                                {canManage && (
+                                  <button type="button" className="btn btn-sm btn-outline-danger rounded-2" onClick={() => deleteChecklist(log.id)}>
+                                    <i className="bi bi-trash" />
+                                  </button>
+                                )}
                               </div>
                             </td>
                           </tr>
