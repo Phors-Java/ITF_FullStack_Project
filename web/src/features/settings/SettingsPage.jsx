@@ -1,1420 +1,676 @@
-
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../../shared/api/client'
+import { when } from '../../shared/format'
+import { tr, lang, switchLang } from '../../shared/i18n'
+import { branding, loadBranding } from '../../shared/theme/branding'
+import { currentTheme, setTheme } from '../../shared/theme/mode'
 
-const COLORS = [
-  '#0d6efd', '#2563eb', '#4f46e5', '#0f766e',
-  '#16a34a', '#7c3aed', '#dc2626', '#1e293b',
-]
+const FONTS_KM = ['Siemreap', 'Battambang', 'Kantumruy Pro', 'Noto Sans Khmer']
+const FONTS_LATIN = ['Segoe UI', 'Arial', 'Times New Roman']
+const PRESETS = ['#0d6efd', '#6366f1', '#7c3aed', '#db2777', '#dc2626', '#ea580c', '#059669', '#0891b2']
+const DEFAULTS = { name: 'Campus IT', color: '#0d6efd', khmer_font: 'Siemreap', latin_font: 'Segoe UI', gradient: '0', logo: '' }
+const HEX = /^#[0-9a-fA-F]{6}$/
+const SPEEDS = [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']]
+const PIXELS_PER_SECOND = { slow: 45, normal: 80, fast: 130 }
+const UNIT_KEYS = ['it_office', 'it_faculty']
+const UNIT_NAME = { it_office: 'IT Technical Office', it_faculty: 'Faculty of IT' }
+const BRAND = 'linear-gradient(135deg, var(--brand), #7c3aed)'
 
-const KHMER_FONTS = [
-  'Kantumruy Pro',
-  'Battambang',
-  'Siemreap',
-  'Noto Sans Khmer',
-]
-
-const LATIN_FONTS = [
-  'Segoe UI',
-  'Arial',
-  'Times New Roman',
-]
-
-const SPEEDS = [
-  { value: 'slow', label: 'យឺត (Slow)', duration: '32s' },
-  { value: 'normal', label: 'មធ្យម (Normal)', duration: '20s' },
-  { value: 'fast', label: 'លឿន (Fast)', duration: '12s' },
-]
-
-const EMPTY_UNIT = {
-  report_header: '',
-  manager_name: '',
-  phone: '',
-  signer_title: '',
-  signer_name: '',
-}
-
-const INITIAL_DEFAULTS = {
-  it_office: { ...EMPTY_UNIT },
-  it_faculty: { ...EMPTY_UNIT },
-}
-
-function Panel({ children, className = '' }) {
-  return <section className={`st-panel ${className}`}>{children}</section>
-}
-
-function PanelTitle({ icon, title, description }) {
+function Section({ icon, title, tone, adminOnly, className = 'col-lg-6', children }) {
   return (
-    <div className="st-panel-title">
-      <div className="st-panel-icon">{icon}</div>
-      <div>
-        <h5>{title}</h5>
-        {description && <p>{description}</p>}
+    <div className={className}>
+      <div className={`card panel-card ${tone} h-100`}>
+        <div className="card-body">
+          <div className="d-flex align-items-center gap-2 mb-3">
+            <span className="rounded-3 d-inline-flex align-items-center justify-content-center text-white flex-shrink-0" style={{ width: 36, height: 36, background: BRAND }}><i className={`bi bi-${icon}`} /></span>
+            <h6 className="mb-0 me-auto">{tr(title)}</h6>
+            {adminOnly && <span className="badge text-bg-warning"><i className="bi bi-shield-lock" /> {tr('Admin only')}</span>}
+          </div>
+          {children}
+        </div>
       </div>
     </div>
   )
 }
 
-function Field({ label, children, hint }) {
+const Note = ({ note }) => (note ? <div className={`alert alert-${note.type} py-2`}>{note.text}</div> : null)
+
+function PasswordInput({ value, onChange, placeholder, autoComplete }) {
+  const [show, setShow] = useState(false)
   return (
-    <div className="st-field">
-      <label>{label}</label>
-      {children}
-      {hint && <small>{hint}</small>}
+    <div className="input-group mb-2">
+      <input className="form-control" type={show ? 'text' : 'password'} required value={value} placeholder={placeholder} autoComplete={autoComplete} onChange={e => onChange(e.target.value)} />
+      <button type="button" className="btn btn-outline-secondary" onClick={() => setShow(!show)} aria-label={tr(show ? 'Hide password' : 'Show password')}><i className={`bi bi-${show ? 'eye-slash' : 'eye'}`} /></button>
     </div>
   )
 }
 
-function SaveButton({ busy, children }) {
+const strength = p => {
+  let s = 0
+  if (p.length >= 8) s += 1
+  if (p.length >= 12) s += 1
+  if (/[a-z]/.test(p) && /[A-Z]/.test(p)) s += 1
+  if (/\d/.test(p) && /[^A-Za-z0-9]/.test(p)) s += 1
+  return s
+}
+const STRENGTH = [['Too short', 'danger'], ['Weak', 'danger'], ['Fair', 'warning'], ['Good', 'info'], ['Strong', 'success']]
+
+function device(ua = '') {
+  const browser = ua.includes('Edg/') ? 'Edge' : ua.includes('OPR/') ? 'Opera' : ua.includes('Firefox/') ? 'Firefox' : ua.includes('Chrome/') ? 'Chrome' : ua.includes('Safari/') ? 'Safari' : ''
+  const os = /Windows/.test(ua) ? 'Windows' : /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Mac OS/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : ''
+  return [browser, os].filter(Boolean).join(' / ') || '-'
+}
+
+/* ---------- Account ---------- */
+
+function PreferencesCard() {
+  const [dark, setDark] = useState(currentTheme() === 'dark')
+  useEffect(() => {
+    const sync = () => setDark(currentTheme() === 'dark')
+    window.addEventListener('themechange', sync)
+    return () => window.removeEventListener('themechange', sync)
+  }, [])
   return (
-    <button className="st-save" type="submit" disabled={busy}>
-      {busy ? (
-        <>
-          <span className="st-spinner" />
-          កំពុងរក្សាទុក...
-        </>
-      ) : (
-        <>
-          <span>✓</span>
-          {children}
-        </>
-      )}
-    </button>
+    <Section icon="sliders" title="Preferences" tone="p1">
+      <div className="form-check form-switch fs-5 mb-3">
+        <input className="form-check-input" type="checkbox" role="switch" id="dark-switch" checked={dark} onChange={e => { setTheme(e.target.checked ? 'dark' : 'light'); setDark(e.target.checked) }} />
+        <label className="form-check-label" htmlFor="dark-switch"><i className={`bi bi-${dark ? 'moon-stars' : 'sun'} me-1`} />{tr('Dark mode')}</label>
+      </div>
+      <div className="small text-muted mb-1">{tr('Language')}</div>
+      <div className="btn-group">
+        {[['km', '\u1781\u17D2\u1798\u17C2\u179A'], ['en', 'English']].map(([code, label]) => (
+          <button key={code} className="btn btn-outline-secondary" style={lang === code ? { background: 'var(--brand)', borderColor: 'var(--brand)', color: '#fff' } : {}} onClick={() => lang !== code && switchLang()}>{label}</button>
+        ))}
+      </div>
+    </Section>
   )
 }
 
-export default function SettingsPage({ user }) {
-  const isAdmin = Boolean(
-    user?.roles?.some(role => role.name === 'admin') ||
-    user?.role === 'admin'
-  )
+function PasswordCard() {
+  const empty = { current_password: '', password: '', password_confirmation: '' }
+  const [f, setF] = useState(empty)
+  const [note, setNote] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const set = (k, v) => setF(prev => ({ ...prev, [k]: v }))
+  const score = strength(f.password)
+  const [label, tone] = STRENGTH[score]
+  const mismatch = f.password_confirmation !== '' && f.password !== f.password_confirmation
+  const ready = f.current_password && f.password.length >= 8 && f.password === f.password_confirmation && f.password !== f.current_password
 
-  const [activeTab, setActiveTab] = useState('security')
-  const [busy, setBusy] = useState('')
-  const [notice, setNotice] = useState({ type: '', text: '' })
-
-  // Security
-  const [password, setPassword] = useState({
-    current_password: '',
-    password: '',
-    password_confirmation: '',
-  })
-  const [showPassword, setShowPassword] = useState(false)
-  const [users, setUsers] = useState([])
-  const [reset, setReset] = useState({ id: '', password: '' })
-
-  // Appearance
-  const [dark, setDark] = useState(
-    localStorage.getItem('theme') === 'dark'
-  )
-  const [appearance, setAppearance] = useState({
-    name: 'ITF SYSTEM',
-    color: '#0d6efd',
-    khmer_font: 'Kantumruy Pro',
-    latin_font: 'Segoe UI',
-    gradient: true,
-    logo: '',
-  })
-  const [logoPreview, setLogoPreview] = useState('')
-
-  // Footer
-  const [footer, setFooter] = useState({
-    text: '',
-    enabled: true,
-    speed: 'normal',
-  })
-
-  // Monthly defaults
-  const [defaults, setDefaults] = useState(INITIAL_DEFAULTS)
-
-  const tabs = [
-    { id: 'security', icon: '🔐', label: 'សុវត្ថិភាព', en: 'Security' },
-    { id: 'appearance', icon: '🎨', label: 'រូបរាងប្រព័ន្ធ', en: 'Appearance' },
-    { id: 'footer', icon: '📢', label: 'បាតទំព័រ', en: 'Footer Ticker' },
-    { id: 'report', icon: '📄', label: 'លំនាំដើមរបាយការណ៍', en: 'Report Defaults' },
-  ]
-
-  function notify(type, text) {
-    setNotice({ type, text })
-    window.clearTimeout(notify.timer)
-    notify.timer = window.setTimeout(() => {
-      setNotice({ type: '', text: '' })
-    }, 4500)
-  }
-
-  function updateAppearance(key, value) {
-    setAppearance(prev => ({ ...prev, [key]: value }))
-  }
-
-  function updateFooter(key, value) {
-    setFooter(prev => ({ ...prev, [key]: value }))
-  }
-
-  function updateReport(unit, key, value) {
-    setDefaults(prev => ({
-      ...prev,
-      [unit]: {
-        ...prev[unit],
-        [key]: value,
-      },
-    }))
-  }
-
-  // Load saved settings
-  useEffect(() => {
-    document.documentElement.setAttribute(
-      'data-bs-theme',
-      dark ? 'dark' : 'light'
-    )
-
-    api('/branding')
-      .then(result => {
-        const settings = result?.settings || result || {}
-
-        const savedColor = settings.color || '#0d6efd'
-        const savedLogo = settings.logo || ''
-
-        setAppearance({
-          name: settings.name || 'ITF SYSTEM',
-          color: savedColor,
-          khmer_font: settings.khmer_font || 'Kantumruy Pro',
-          latin_font: settings.latin_font || 'Segoe UI',
-          gradient:
-            settings.gradient === true ||
-            settings.gradient === '1' ||
-            settings.gradient === 'true',
-          logo: savedLogo,
-        })
-
-        setLogoPreview(savedLogo)
-        document.documentElement.style.setProperty('--brand', savedColor)
-
-        setFooter({
-          text: settings.footer_text || '',
-          enabled:
-            settings.footer_enabled === true ||
-            settings.footer_enabled === '1',
-          speed: settings.footer_speed || 'normal',
-        })
-      })
-      .catch(() => {
-        // Use default appearance if settings cannot be loaded.
-      })
-
-    if (isAdmin) {
-      api('/monthly/defaults')
-        .then(result => {
-          if (result?.defaults) {
-            setDefaults(prev => ({
-              it_office: {
-                ...prev.it_office,
-                ...result.defaults.it_office,
-              },
-              it_faculty: {
-                ...prev.it_faculty,
-                ...result.defaults.it_faculty,
-              },
-            }))
-          }
-        })
-        .catch(() => {
-          notify('danger', 'មិនអាចទាញយកលំនាំដើមរបាយការណ៍បានទេ។')
-        })
-
-      api('/users')
-        .then(result => {
-          setUsers(Array.isArray(result) ? result : result?.data || result?.users || [])
-        })
-        .catch(() => {
-          // User list may not be accessible.
-        })
-    }
-  }, [isAdmin, dark])
-
-  // Apply theme immediately
-  useEffect(() => {
-    document.documentElement.setAttribute(
-      'data-bs-theme',
-      dark ? 'dark' : 'light'
-    )
-    localStorage.setItem('theme', dark ? 'dark' : 'light')
-  }, [dark])
-
-  // Security: change own password
-  async function savePassword(e) {
+  async function submit(e) {
     e.preventDefault()
-
-    if (password.password.length < 8) {
-      notify('danger', 'ពាក្យសម្ងាត់ថ្មីត្រូវមានយ៉ាងតិច 8 តួអក្សរ។')
-      return
-    }
-
-    if (password.password !== password.password_confirmation) {
-      notify('danger', 'ពាក្យសម្ងាត់ថ្មី និងការបញ្ជាក់មិនដូចគ្នាទេ។')
-      return
-    }
-
-    setBusy('password')
-
+    setBusy(true)
+    setNote(null)
     try {
-      const result = await api('/password', {
-        method: 'PATCH',
-        body: JSON.stringify(password),
-      })
-
-      setPassword({
-        current_password: '',
-        password: '',
-        password_confirmation: '',
-      })
-
-      notify('success', result?.message || 'ប្តូរពាក្យសម្ងាត់បានជោគជ័យ។')
-    } catch (error) {
-      notify('danger', error.message || 'មិនអាចប្តូរពាក្យសម្ងាត់បានទេ។')
+      await api('/password', { method: 'PATCH', body: JSON.stringify(f) })
+      setNote({ type: 'success', text: tr('Password changed') })
+      setF(empty)
+    } catch (err) {
+      setNote({ type: 'danger', text: err.message })
     } finally {
-      setBusy('')
+      setBusy(false)
     }
   }
 
-  // Security: admin reset user password
-  async function saveResetPassword(e) {
-    e.preventDefault()
+  return (
+    <Section icon="key" title="Change password" tone="p2">
+      <form onSubmit={submit}>
+        <Note note={note} />
+        <PasswordInput value={f.current_password} onChange={v => set('current_password', v)} placeholder={tr('Current password')} autoComplete="current-password" />
+        <PasswordInput value={f.password} onChange={v => set('password', v)} placeholder={tr('New password (min 8)')} autoComplete="new-password" />
+        {f.password && (
+          <div className="mb-2">
+            <div className="progress" style={{ height: 6 }}><div className={`progress-bar bg-${tone}`} style={{ width: `${(score / 4) * 100}%` }} /></div>
+            <div className={`small text-${tone}`}>{tr(label)}</div>
+          </div>
+        )}
+        <PasswordInput value={f.password_confirmation} onChange={v => set('password_confirmation', v)} placeholder={tr('Confirm new password')} autoComplete="new-password" />
+        {mismatch && <div className="small text-danger mb-2">{tr('Passwords do not match')}</div>}
+        <button className="btn btn-primary" disabled={busy || !ready}>{tr('Change password')}</button>
+      </form>
+    </Section>
+  )
+}
 
-    if (!reset.id) {
-      notify('danger', 'សូមជ្រើសរើសអ្នកប្រើប្រាស់ជាមុនសិន។')
-      return
-    }
+function SessionsCard() {
+  const [data, setData] = useState(null)
+  const [note, setNote] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const load = useCallback(() => api('/sessions').then(setData).catch(e => setNote({ type: 'danger', text: e.message })), [])
+  useEffect(() => { load() }, [load])
 
-    if (reset.password.length < 8) {
-      notify('danger', 'ពាក្យសម្ងាត់ថ្មីត្រូវមានយ៉ាងតិច 8 តួអក្សរ។')
-      return
-    }
-
-    setBusy('reset')
-
+  async function run(work, done) {
+    setBusy(true)
+    setNote(null)
     try {
-      const result = await api(`/users/${reset.id}/password`, {
-        method: 'PATCH',
-        body: JSON.stringify({ password: reset.password }),
-      })
-
-      setReset({ id: '', password: '' })
-      notify('success', result?.message || 'បានកំណត់ពាក្យសម្ងាត់ថ្មីជោគជ័យ។')
-    } catch (error) {
-      notify('danger', error.message || 'បរាជ័យក្នុងការ Reset ពាក្យសម្ងាត់។')
+      const res = await work()
+      setNote({ type: 'success', text: done(res) })
+      await load()
+    } catch (err) {
+      setNote({ type: 'danger', text: err.message })
     } finally {
-      setBusy('')
+      setBusy(false)
     }
   }
 
-  // Appearance: select logo
-  function handleLogoChange(e) {
-    const file = e.target.files?.[0]
+  const others = data ? data.tokens.filter(t => !t.current).length : 0
+
+  return (
+    <Section icon="laptop" title="Signed-in devices" tone="p3" className="col-12">
+      <Note note={note} />
+      {!data ? <div className="text-center"><div className="spinner-border spinner-border-sm" /></div> : (
+        <div className="row g-3">
+          <div className="col-lg-7">
+            <div className="table-responsive">
+              <table className="table table-sm align-middle mb-2">
+                <thead><tr><th>{tr('Signed in')}</th><th>{tr('Last used')}</th><th>{tr('Expires')}</th><th></th></tr></thead>
+                <tbody>
+                  {data.tokens.map(t => (
+                    <tr key={t.id}>
+                      <td className="text-nowrap">{when(t.created_at)}</td>
+                      <td className="text-nowrap">{t.last_used_at ? when(t.last_used_at) : '-'}</td>
+                      <td className="text-nowrap">{t.expires_at ? when(t.expires_at) : '-'}</td>
+                      <td className="text-end text-nowrap">
+                        {t.current
+                          ? <span className="badge text-bg-success">{tr('This device')}</span>
+                          : <button className="btn btn-sm btn-outline-danger" disabled={busy} onClick={() => window.confirm(tr('Sign out this device?')) && run(() => api(`/sessions/${t.id}`, { method: 'DELETE' }), () => tr('Device signed out'))}>{tr('Sign out')}</button>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <button className="btn btn-outline-danger btn-sm" disabled={busy || others === 0} onClick={() => window.confirm(tr('Sign out of all other devices?')) && run(() => api('/sessions/revoke-others', { method: 'POST' }), r => `${tr('Devices signed out')}: ${r.revoked}`)}>
+              <i className="bi bi-box-arrow-right" /> {tr('Sign out of all other devices')} ({others})
+            </button>
+          </div>
+          <div className="col-lg-5">
+            <div className="small text-muted mb-1">{tr('Recent sign-ins')}</div>
+            {data.logins.length === 0 ? <div className="text-muted small">{tr('No data')}</div> : data.logins.map((l, i) => (
+              <div className="small border-bottom py-1" key={i}>
+                <div>{when(l.created_at)}</div>
+                <div className="text-muted">{device(l.user_agent)} &middot; {l.ip || '-'}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </Section>
+  )
+}
+
+/* ---------- Appearance ---------- */
+
+function BrandPreview({ form, logo, footer }) {
+  return (
+    <div className="border rounded-3 overflow-hidden" style={{ fontFamily: `'${form.latin_font}', '${form.khmer_font}', sans-serif` }}>
+      <div className="d-flex" style={{ minHeight: 210 }}>
+        <div className="p-2 flex-shrink-0" style={{ width: 110, background: 'var(--bs-tertiary-bg)', borderRight: '1px solid var(--bs-border-color)' }}>
+          <div className="d-flex align-items-center gap-1 mb-2" style={{ minHeight: 22 }}>
+            {logo ? <img src={logo} alt="" style={{ height: 22, maxWidth: 28, objectFit: 'contain' }} /> : <span className="rounded flex-shrink-0" style={{ width: 16, height: 16, background: form.color }} />}
+            <small className="fw-bold text-truncate">{form.name || '-'}</small>
+          </div>
+          {['Dashboard', 'Repairs', 'Reports'].map((x, i) => (
+            <div key={x} className="rounded small px-2 py-1 mb-1 text-truncate" style={i === 0 ? { background: form.color, color: '#fff' } : {}}>{tr(x)}</div>
+          ))}
+        </div>
+        <div className="flex-grow-1 p-2" style={form.gradient === '1' ? { backgroundImage: `linear-gradient(180deg, ${form.color}40, transparent 140px)` } : {}}>
+          <div className="small fw-semibold mb-2">{tr('Dashboard')}</div>
+          <div className="d-flex gap-2 mb-2">
+            <div className="rounded-3 flex-fill" style={{ height: 46, background: `linear-gradient(135deg, ${form.color}, #7c3aed)` }} />
+            <div className="rounded-3 flex-fill" style={{ height: 46, background: 'linear-gradient(135deg, #059669, #34d399)' }} />
+          </div>
+          <div className="rounded-3 border mb-2" style={{ height: 40 }} />
+          <span className="btn btn-sm text-white" style={{ background: form.color, borderColor: form.color }}>{tr('Save')}</span>
+        </div>
+      </div>
+      <div className="small text-white px-2 py-1 text-truncate" style={{ background: `linear-gradient(90deg, ${form.color}, #4c1d95)` }}>{footer || '\u00a0'}</div>
+    </div>
+  )
+}
+
+function AppearanceTab() {
+  const [form, setForm] = useState({ ...DEFAULTS, ...branding })
+  const [hex, setHex] = useState(form.color)
+  const [pending, setPending] = useState('')
+  const [note, setNote] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const set = (k, v) => setForm(prev => ({ ...prev, [k]: v }))
+  const logo = pending || branding.logo || ''
+
+  useEffect(() => {
+    const link = document.getElementById('preview-font') || document.head.appendChild(Object.assign(document.createElement('link'), { id: 'preview-font', rel: 'stylesheet' }))
+    link.href = `https://fonts.googleapis.com/css2?family=${form.khmer_font.replaceAll(' ', '+')}&display=swap`
+  }, [form.khmer_font])
+
+  const pickColor = c => { set('color', c); setHex(c) }
+  const typeHex = v => { setHex(v); if (HEX.test(v)) set('color', v) }
+
+  function pickLogo(e) {
+    const file = e.target.files[0]
+    e.target.value = ''
     if (!file) return
-
-    if (!['image/png', 'image/jpeg'].includes(file.type)) {
-      notify('danger', 'សូមជ្រើសរើសរូបភាព PNG ឬ JPG ប៉ុណ្ណោះ។')
-      e.target.value = ''
-      return
-    }
-
+    if (!['image/png', 'image/jpeg'].includes(file.type)) return setNote({ type: 'danger', text: tr('Use a PNG or JPG image') })
+    if (file.size > 1000000) return setNote({ type: 'danger', text: tr('Logo must be under 1 MB') })
     const reader = new FileReader()
-
-    reader.onload = () => {
-      const dataUrl = String(reader.result || '')
-
-      if (dataUrl.length > 1400000) {
-        notify('danger', 'ទំហំ Logo ធំពេក។ សូមជ្រើសរើសរូបភាពតូចជាងនេះ។')
-        return
-      }
-
-      setLogoPreview(dataUrl)
-      updateAppearance('logo', dataUrl)
-    }
-
-    reader.onerror = () => {
-      notify('danger', 'មិនអាចអានរូបភាពនេះបានទេ។')
-    }
-
+    reader.onload = () => { setPending(reader.result); setNote(null) }
     reader.readAsDataURL(file)
   }
 
-  function removeLogo() {
-    setLogoPreview('')
-    updateAppearance('logo', '')
-  }
-
-  // Appearance: save branding
-  async function saveAppearance(e) {
-    e.preventDefault()
-
-    if (!/^#[0-9a-fA-F]{6}$/.test(appearance.color)) {
-      notify('danger', 'សូមបញ្ចូលលេខកូដពណ៌ Hex ឱ្យបានត្រឹមត្រូវ។')
-      return
-    }
-
-    setBusy('appearance')
-
+  async function removeLogo() {
+    if (pending) return setPending('')
+    if (!window.confirm(tr('Remove the logo?'))) return
     try {
-      const payload = {
-        name: appearance.name,
-        color: appearance.color,
-        khmer_font: appearance.khmer_font,
-        latin_font: appearance.latin_font,
-        gradient: appearance.gradient,
-        logo: appearance.logo || '',
-      }
-
-      const result = await api('/branding', {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      })
-
-      document.documentElement.style.setProperty('--brand', appearance.color)
-
-      notify('success', result?.message || 'រក្សាទុករូបរាងប្រព័ន្ធបានជោគជ័យ។')
-    } catch (error) {
-      notify('danger', error.message || 'មិនអាចរក្សាទុករូបរាងប្រព័ន្ធបានទេ។')
-    } finally {
-      setBusy('')
+      await api('/branding/logo', { method: 'DELETE' })
+      branding.logo = ''
+      await loadBranding()
+      setNote({ type: 'success', text: tr('Logo removed') })
+    } catch (err) {
+      setNote({ type: 'danger', text: err.message })
     }
   }
 
-  // Footer: save ticker
-  async function saveFooter(e) {
+  async function save(e) {
     e.preventDefault()
-    setBusy('footer')
-
+    setBusy(true)
+    setNote(null)
     try {
-      const result = await api('/footer', {
-        method: 'POST',
-        body: JSON.stringify({
-          text: footer.text,
-          enabled: footer.enabled,
-          speed: footer.speed,
-        }),
-      })
-
-      notify('success', result?.message || 'រក្សាទុកបាតទំព័របានជោគជ័យ។')
-    } catch (error) {
-      notify('danger', error.message || 'មិនអាចរក្សាទុកបាតទំព័របានទេ។')
+      await api('/branding', { method: 'POST', body: JSON.stringify({ name: form.name, color: form.color, khmer_font: form.khmer_font, latin_font: form.latin_font, gradient: form.gradient === '1', logo: pending || null }) })
+      await loadBranding()
+      setPending('')
+      setNote({ type: 'success', text: tr('Appearance saved') })
+    } catch (err) {
+      setNote({ type: 'danger', text: err.message })
     } finally {
-      setBusy('')
+      setBusy(false)
     }
   }
 
-  // Monthly report defaults: save
-  async function saveDefaults(e) {
-    e.preventDefault()
-    setBusy('report')
-
+  async function reset() {
+    if (!window.confirm(tr('Reset the appearance to default?'))) return
     try {
-      const result = await api('/monthly/defaults', {
-        method: 'PUT',
-        body: JSON.stringify({ defaults }),
-      })
-
-      notify('success', result?.message || 'រក្សាទុកលំនាំដើមរបាយការណ៍បានជោគជ័យ។')
-    } catch (error) {
-      notify('danger', error.message || 'មិនអាចរក្សាទុកលំនាំដើមរបាយការណ៍បានទេ។')
-    } finally {
-      setBusy('')
+      await api('/branding/reset', { method: 'POST' })
+      Object.assign(branding, DEFAULTS)
+      await loadBranding()
+      setForm({ ...DEFAULTS })
+      setHex(DEFAULTS.color)
+      setPending('')
+      setNote({ type: 'success', text: tr('Appearance reset') })
+    } catch (err) {
+      setNote({ type: 'danger', text: err.message })
     }
   }
-
-  const selectedSpeed =
-    SPEEDS.find(item => item.value === footer.speed)?.duration || '20s'
-
-  const previewBackground = appearance.gradient
-    ? `linear-gradient(115deg, ${appearance.color}, #172554)`
-    : appearance.color
 
   return (
-    <div className="settings-modern">
-      <style>{`
-        .settings-modern {
-          --st-brand: ${appearance.color};
-          --st-ink: #172554;
-          --st-muted: #64748b;
-          --st-line: #e7edf5;
-          --st-bg: #f3f7fd;
-          min-height: 100%;
-          padding: 28px;
-          color: #172033;
-          background:
-            radial-gradient(ellipse at 10% 0%, rgba(59,130,246,.12), transparent 38%),
-            linear-gradient(135deg, #f6f9ff 0%, #edf4ff 100%);
-          font-family: "Kantumruy Pro", "Segoe UI", sans-serif;
-        }
-        .st-heading {
-          display:flex;
-          align-items:center;
-          justify-content:space-between;
-          gap:16px;
-          margin-bottom:22px;
-        }
-        .st-heading h2 {
-          margin:0;
-          font-size:25px;
-          font-weight:800;
-          letter-spacing:-.4px;
-          color:#172554;
-        }
-        .st-heading p {
-          margin:5px 0 0;
-          color:#64748b;
-          font-size:13px;
-        }
-        .st-heading-icon {
-          width:48px;
-          height:48px;
-          border-radius:15px;
-          display:grid;
-          place-items:center;
-          background:#fff;
-          color:var(--st-brand);
-          font-size:23px;
-          box-shadow:0 8px 24px rgba(30,64,175,.10);
-          border:1px solid #e5edfa;
-        }
-        .st-tabs {
-          display:flex;
-          flex-wrap:wrap;
-          gap:8px;
-          padding:9px;
-          margin-bottom:20px;
-          background:rgba(255,255,255,.9);
-          border:1px solid #e6edf7;
-          border-radius:17px;
-          box-shadow:0 8px 28px rgba(30,64,175,.06);
-        }
-        .st-tab {
-          display:flex;
-          align-items:center;
-          justify-content:center;
-          gap:9px;
-          padding:11px 17px;
-          border:1px solid transparent;
-          border-radius:12px;
-          background:transparent;
-          color:#64748b;
-          font-size:14px;
-          font-weight:700;
-          transition:.2s ease;
-        }
-        .st-tab:hover {
-          color:#1e40af;
-          background:#f1f6ff;
-        }
-        .st-tab.active {
-          color:white;
-          background:var(--st-brand);
-          box-shadow:0 6px 16px rgba(37,99,235,.22);
-        }
-        .st-tab-icon { font-size:17px; }
-        .st-alert {
-          display:flex;
-          align-items:center;
-          justify-content:space-between;
-          gap:12px;
-          padding:12px 16px;
-          margin-bottom:17px;
-          border-radius:12px;
-          font-size:13px;
-          font-weight:600;
-        }
-        .st-alert.success { background:#eafaf1; color:#166534; border:1px solid #bbf7d0; }
-        .st-alert.danger { background:#fff1f2; color:#be123c; border:1px solid #fecdd3; }
-        .st-alert.warning { background:#fff7ed; color:#9a3412; border:1px solid #fed7aa; }
-        .st-alert button {
-          border:0;
-          background:transparent;
-          color:inherit;
-          font-size:20px;
-        }
-        .st-grid {
-          display:grid;
-          grid-template-columns:repeat(2,minmax(0,1fr));
-          gap:18px;
-          align-items:stretch;
-        }
-        .st-panel {
-          min-width:0;
-          padding:23px;
-          background:#fff;
-          border:1px solid rgba(226,232,240,.9);
-          border-radius:18px;
-          box-shadow:0 8px 28px rgba(30,64,175,.055);
-        }
-        .st-panel-title {
-          display:flex;
-          align-items:center;
-          gap:12px;
-          margin-bottom:19px;
-        }
-        .st-panel-icon {
-          width:42px;
-          height:42px;
-          flex-shrink:0;
-          display:grid;
-          place-items:center;
-          border-radius:13px;
-          background:#eff6ff;
-          font-size:19px;
-        }
-        .st-panel-title h5 {
-          margin:0;
-          font-size:16px;
-          font-weight:800;
-          color:#172554;
-        }
-        .st-panel-title p {
-          margin:3px 0 0;
-          font-size:12px;
-          color:#94a3b8;
-        }
-        .st-field { margin-bottom:16px; min-width:0; }
-        .st-field label {
-          display:block;
-          margin-bottom:7px;
-          color:#334155;
-          font-size:13px;
-          font-weight:700;
-        }
-        .st-field small {
-          display:block;
-          margin-top:6px;
-          color:#94a3b8;
-          font-size:11px;
-        }
-        .st-input {
-          width:100%;
-          min-height:43px;
-          padding:10px 12px;
-          color:#1e293b;
-          background:#fbfdff;
-          border:1px solid #dce5f0;
-          border-radius:10px;
-          outline:none;
-          font-size:13px;
-          transition:.18s ease;
-        }
-        .st-input:focus {
-          background:#fff;
-          border-color:var(--st-brand);
-          box-shadow:0 0 0 3px color-mix(in srgb, var(--st-brand) 13%, transparent);
-        }
-        .st-textarea { min-height:88px; resize:vertical; }
-        .st-save {
-          min-height:42px;
-          display:inline-flex;
-          align-items:center;
-          justify-content:center;
-          gap:9px;
-          padding:10px 18px;
-          border:0;
-          border-radius:11px;
-          background:var(--st-brand);
-          color:#fff;
-          font-size:13px;
-          font-weight:700;
-          box-shadow:0 5px 13px rgba(37,99,235,.17);
-          transition:.2s ease;
-        }
-        .st-save:hover:not(:disabled) {
-          filter:brightness(.94);
-          transform:translateY(-1px);
-        }
-        .st-save:disabled { opacity:.65; cursor:not-allowed; }
-        .st-spinner {
-          width:14px;
-          height:14px;
-          border:2px solid rgba(255,255,255,.4);
-          border-top-color:#fff;
-          border-radius:50%;
-          animation:st-spin .7s linear infinite;
-        }
-        @keyframes st-spin { to { transform:rotate(360deg); } }
-        .st-switch-row {
-          display:flex;
-          align-items:center;
-          justify-content:space-between;
-          gap:15px;
-          padding:13px 14px;
-          margin-bottom:17px;
-          border:1px solid #e7edf5;
-          border-radius:12px;
-          background:#f8fbff;
-        }
-        .st-switch-row strong { display:block; font-size:13px; color:#1e293b; }
-        .st-switch-row small { color:#94a3b8; font-size:11px; }
-        .st-switch {
-          width:42px;
-          height:23px;
-          accent-color:var(--st-brand);
-          cursor:pointer;
-        }
-        .st-colors {
-          display:flex;
-          align-items:center;
-          flex-wrap:wrap;
-          gap:9px;
-        }
-        .st-swatch {
-          width:29px;
-          height:29px;
-          border:2px solid #fff;
-          border-radius:9px;
-          outline:1px solid transparent;
-          cursor:pointer;
-          transition:.15s ease;
-        }
-        .st-swatch:hover { transform:scale(1.1); }
-        .st-swatch.selected { outline:2px solid #172554; outline-offset:2px; }
-        .st-color-picker {
-          width:43px;
-          height:39px;
-          padding:3px;
-          border:1px solid #dce5f0;
-          border-radius:9px;
-          background:#fff;
-          cursor:pointer;
-        }
-        .st-logo-row {
-          display:flex;
-          align-items:center;
-          gap:14px;
-          flex-wrap:wrap;
-        }
-        .st-logo-preview {
-          width:62px;
-          height:62px;
-          flex-shrink:0;
-          display:grid;
-          place-items:center;
-          overflow:hidden;
-          border:1px dashed #cbd5e1;
-          border-radius:14px;
-          background:#f8fafc;
-          color:#94a3b8;
-          font-size:12px;
-        }
-        .st-logo-preview img { width:100%; height:100%; object-fit:contain; }
-        .st-preview {
-          overflow:hidden;
-          border:1px solid #e2e8f0;
-          border-radius:15px;
-          background:#fff;
-          box-shadow:0 8px 22px rgba(15,23,42,.06);
-        }
-        .st-preview-header {
-          min-height:55px;
-          display:flex;
-          align-items:center;
-          gap:10px;
-          padding:12px 16px;
-          color:#fff;
-          font-weight:800;
-          font-size:13px;
-        }
-        .st-preview-logo {
-          width:29px;
-          height:29px;
-          display:grid;
-          place-items:center;
-          overflow:hidden;
-          border-radius:50%;
-          background:#fff;
-          color:#1e40af;
-          font-size:10px;
-        }
-        .st-preview-logo img { width:100%; height:100%; object-fit:contain; }
-        .st-preview-body { display:grid; grid-template-columns:78px 1fr; min-height:135px; }
-        .st-preview-sidebar {
-          padding:14px 9px;
-          background:#f1f5f9;
-          color:#475569;
-          font-size:10px;
-          line-height:2.3;
-        }
-        .st-preview-content { padding:15px; font-size:12px; }
-        .st-preview-footer {
-          padding:9px 12px;
-          color:#fff;
-          font-size:10px;
-          text-align:center;
-        }
-        .st-ticker {
-          overflow:hidden;
-          white-space:nowrap;
-          padding:12px;
-          border-radius:10px;
-          background:var(--st-brand);
-          color:#fff;
-          font-size:13px;
-        }
-        .st-ticker span {
-          display:inline-block;
-          min-width:max-content;
-          padding-left:100%;
-          animation:st-marquee linear infinite;
-        }
-        @keyframes st-marquee {
-          from { transform:translateX(0); }
-          to { transform:translateX(-100%); }
-        }
-        .st-unit-heading {
-          display:flex;
-          align-items:center;
-          gap:10px;
-          padding-bottom:13px;
-          margin-bottom:17px;
-          border-bottom:1px solid #edf2f7;
-        }
-        .st-unit-number {
-          width:30px;
-          height:30px;
-          display:grid;
-          place-items:center;
-          border-radius:9px;
-          background:#eff6ff;
-          color:#1d4ed8;
-          font-size:13px;
-          font-weight:800;
-        }
-        .st-unit-heading h5 { margin:0; font-size:15px; font-weight:800; color:#172554; }
-        .st-admin-tag {
-          padding:5px 9px;
-          border-radius:20px;
-          background:#fff7ed;
-          color:#c2410c;
-          font-size:10px;
-          font-weight:800;
-        }
-        .st-two-fields {
-          display:grid;
-          grid-template-columns:1fr 1fr;
-          gap:12px;
-        }
-        .st-bottom-save {
-          position:sticky;
-          bottom:12px;
-          z-index:5;
-          display:flex;
-          justify-content:flex-end;
-          padding:12px;
-          margin-top:16px;
-          border:1px solid #e6edf7;
-          border-radius:14px;
-          background:rgba(255,255,255,.92);
-          box-shadow:0 8px 25px rgba(30,64,175,.10);
-          backdrop-filter:blur(10px);
-        }
-        @media (max-width:900px) {
-          .settings-modern { padding:20px; }
-          .st-grid { grid-template-columns:1fr; }
-        }
-        @media (max-width:600px) {
-          .settings-modern { padding:13px; }
-          .st-heading h2 { font-size:20px; }
-          .st-tabs { display:grid; grid-template-columns:1fr 1fr; }
-          .st-tab { padding:10px 7px; font-size:12px; }
-          .st-panel { padding:17px; }
-          .st-two-fields { grid-template-columns:1fr; gap:0; }
-          .st-heading-icon { width:41px; height:41px; }
-        }
-      `}</style>
+    <div className="row g-3">
+      <Section icon="palette" title="Appearance" tone="p5" adminOnly>
+        <form onSubmit={save}>
+          <Note note={note} />
+          <label className="form-label small mb-1">{tr('System name')}</label>
+          <input className="form-control mb-3" required maxLength="60" value={form.name} onChange={e => set('name', e.target.value)} />
 
-      {/* Page heading */}
-      <div className="st-heading">
-        <div>
-          <h2>ការកំណត់ប្រព័ន្ធ (Settings)</h2>
-          <p>
-            គ្រប់គ្រងសុវត្ថិភាព រូបរាងប្រព័ន្ធ បាតទំព័រ និងរបាយការណ៍ប្រចាំខែ
-          </p>
-        </div>
-        <div className="st-heading-icon">⚙️</div>
-      </div>
-
-      {/* Notice */}
-      {notice.text && (
-        <div className={`st-alert ${notice.type}`} role="alert">
-          <span>{notice.text}</span>
-          <button type="button" onClick={() => setNotice({ type: '', text: '' })}>
-            ×
-          </button>
-        </div>
-      )}
-
-      {/* Tabs */}
-      <nav className="st-tabs">
-        {tabs
-          .filter(tab => isAdmin || tab.id === 'security')
-          .map(tab => (
-            <button
-              type="button"
-              key={tab.id}
-              className={`st-tab ${activeTab === tab.id ? 'active' : ''}`}
-              onClick={() => setActiveTab(tab.id)}
-            >
-              <span className="st-tab-icon">{tab.icon}</span>
-              <span>{tab.label}</span>
-            </button>
-          ))}
-      </nav>
-
-      {/* SECURITY */}
-      {activeTab === 'security' && (
-        <div className="st-grid">
-          <Panel>
-            <PanelTitle
-              icon="🔑"
-              title="ប្តូរពាក្យសម្ងាត់ផ្ទាល់ខ្លួន"
-              description="Change your account password"
-            />
-
-            <form onSubmit={savePassword}>
-              <Field label="ពាក្យសម្ងាត់បច្ចុប្បន្ន">
-                <input
-                  className="st-input"
-                  type={showPassword ? 'text' : 'password'}
-                  value={password.current_password}
-                  onChange={e => setPassword(p => ({ ...p, current_password: e.target.value }))}
-                  placeholder="បញ្ចូលពាក្យសម្ងាត់បច្ចុប្បន្ន"
-                  required
-                />
-              </Field>
-
-              <Field label="ពាក្យសម្ងាត់ថ្មី">
-                <input
-                  className="st-input"
-                  type={showPassword ? 'text' : 'password'}
-                  value={password.password}
-                  onChange={e => setPassword(p => ({ ...p, password: e.target.value }))}
-                  placeholder="បញ្ចូលពាក្យសម្ងាត់ថ្មី"
-                  minLength={8}
-                  required
-                />
-              </Field>
-
-              <Field label="បញ្ជាក់ពាក្យសម្ងាត់ថ្មី">
-                <input
-                  className="st-input"
-                  type={showPassword ? 'text' : 'password'}
-                  value={password.password_confirmation}
-                  onChange={e => setPassword(p => ({ ...p, password_confirmation: e.target.value }))}
-                  placeholder="បញ្ចូលពាក្យសម្ងាត់ថ្មីម្តងទៀត"
-                  required
-                />
-              </Field>
-
-              <label className="d-flex align-items-center gap-2 mb-3 small">
-                <input
-                  type="checkbox"
-                  checked={showPassword}
-                  onChange={e => setShowPassword(e.target.checked)}
-                />
-                បង្ហាញពាក្យសម្ងាត់
-              </label>
-
-              <SaveButton busy={busy === 'password'}>
-                ប្តូរពាក្យសម្ងាត់
-              </SaveButton>
-            </form>
-          </Panel>
-
-          {isAdmin && (
-            <Panel>
-              <div className="d-flex align-items-center justify-content-between gap-2 mb-3">
-                <PanelTitle
-                  icon="🛡️"
-                  title="Reset ពាក្យសម្ងាត់អ្នកប្រើប្រាស់"
-                  description="Admin user password reset"
-                />
-                <span className="st-admin-tag">ADMIN ONLY</span>
-              </div>
-
-              <form onSubmit={saveResetPassword}>
-                <Field label="ជ្រើសរើសអ្នកប្រើប្រាស់">
-                  <select
-                    className="st-input"
-                    value={reset.id}
-                    onChange={e => setReset(p => ({ ...p, id: e.target.value }))}
-                    required
-                  >
-                    <option value="">-- ជ្រើសរើសអ្នកប្រើប្រាស់ --</option>
-                    {users.map(item => (
-                      <option key={item.id} value={item.id}>
-                        {item.name} ({item.email})
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-
-                <Field label="ពាក្យសម្ងាត់ថ្មី">
-                  <input
-                    className="st-input"
-                    type="password"
-                    minLength={8}
-                    value={reset.password}
-                    onChange={e => setReset(p => ({ ...p, password: e.target.value }))}
-                    placeholder="បញ្ចូលពាក្យសម្ងាត់ថ្មី"
-                    required
-                  />
-                </Field>
-
-                <div className="small text-muted mb-3">
-                  ផ្នែកនេះអនុញ្ញាតតែ Admin ប៉ុណ្ណោះ។
-                </div>
-
-                <button
-                  className="st-save"
-                  type="submit"
-                  disabled={busy === 'reset'}
-                >
-                  {busy === 'reset' ? 'កំពុងកំណត់...' : '🔒 Reset ពាក្យសម្ងាត់'}
-                </button>
-              </form>
-            </Panel>
-          )}
-        </div>
-      )}
-
-      {/* APPEARANCE */}
-      {activeTab === 'appearance' && isAdmin && (
-        <div className="st-grid">
-          <Panel>
-            <PanelTitle
-              icon="🎨"
-              title="រូបរាង និងម៉ាកប្រព័ន្ធ"
-              description="Appearance & Branding"
-            />
-
-            <form onSubmit={saveAppearance}>
-              <div className="st-switch-row">
-                <div>
-                  <strong>Dark Mode</strong>
-                  <small>ប្តូររូបរាងប្រព័ន្ធងងឹត / ភ្លឺ</small>
-                </div>
-                <input
-                  className="st-switch"
-                  type="checkbox"
-                  checked={dark}
-                  onChange={e => setDark(e.target.checked)}
-                />
-              </div>
-
-              <Field label="ឈ្មោះប្រព័ន្ធ (System Name)">
-                <input
-                  className="st-input"
-                  value={appearance.name}
-                  onChange={e => updateAppearance('name', e.target.value)}
-                  maxLength={60}
-                  required
-                />
-              </Field>
-
-              <Field label="Logo ប្រព័ន្ធ (PNG / JPG)">
-                <div className="st-logo-row">
-                  <div className="st-logo-preview">
-                    {logoPreview ? (
-                      <img src={logoPreview} alt="Logo preview" />
-                    ) : (
-                      'LOGO'
-                    )}
-                  </div>
-                  <div className="flex-grow-1">
-                    <input
-                      className="st-input"
-                      type="file"
-                      accept="image/png,image/jpeg"
-                      onChange={handleLogoChange}
-                    />
-                    <small>ទំហំរូបភាពត្រូវស្ថិតក្នុងកម្រិតដែលប្រព័ន្ធអនុញ្ញាត។</small>
-                    {logoPreview && (
-                      <button
-                        type="button"
-                        className="btn btn-link text-danger p-0 mt-1 small"
-                        onClick={removeLogo}
-                      >
-                        លុប Logo ចេញ
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </Field>
-
-              <Field label="ពណ៌ប្រព័ន្ធ (Theme Color)">
-                <div className="st-colors mb-3">
-                  {COLORS.map(color => (
-                    <button
-                      key={color}
-                      type="button"
-                      aria-label={`Select ${color}`}
-                      className={`st-swatch ${appearance.color.toLowerCase() === color ? 'selected' : ''}`}
-                      style={{ background: color }}
-                      onClick={() => updateAppearance('color', color)}
-                    />
-                  ))}
-                </div>
-
-                <div className="d-flex align-items-center gap-2 flex-wrap">
-                  <input
-                    className="st-color-picker"
-                    type="color"
-                    value={/^#[0-9a-fA-F]{6}$/.test(appearance.color) ? appearance.color : '#0d6efd'}
-                    onChange={e => updateAppearance('color', e.target.value)}
-                  />
-                  <input
-                    className="st-input"
-                    style={{ maxWidth: 140 }}
-                    value={appearance.color}
-                    onChange={e => updateAppearance('color', e.target.value)}
-                    placeholder="#0d6efd"
-                    maxLength={7}
-                  />
-                </div>
-              </Field>
-
-              <div className="st-two-fields">
-                <Field label="ពុម្ពអក្សរខ្មែរ">
-                  <select
-                    className="st-input"
-                    value={appearance.khmer_font}
-                    onChange={e => updateAppearance('khmer_font', e.target.value)}
-                  >
-                    {KHMER_FONTS.map(font => (
-                      <option key={font} value={font}>{font}</option>
-                    ))}
-                  </select>
-                </Field>
-
-                <Field label="ពុម្ពអក្សរឡាតាំង">
-                  <select
-                    className="st-input"
-                    value={appearance.latin_font}
-                    onChange={e => updateAppearance('latin_font', e.target.value)}
-                  >
-                    {LATIN_FONTS.map(font => (
-                      <option key={font} value={font}>{font}</option>
-                    ))}
-                  </select>
-                </Field>
-              </div>
-
-              <div className="st-switch-row">
-                <div>
-                  <strong>Gradient Background</strong>
-                  <small>ប្រើពណ៌ Gradient នៅ Header Preview</small>
-                </div>
-                <input
-                  className="st-switch"
-                  type="checkbox"
-                  checked={appearance.gradient}
-                  onChange={e => updateAppearance('gradient', e.target.checked)}
-                />
-              </div>
-
-              <SaveButton busy={busy === 'appearance'}>
-                រក្សាទុករូបរាងប្រព័ន្ធ
-              </SaveButton>
-            </form>
-          </Panel>
-
-          <Panel>
-            <PanelTitle
-              icon="👁️"
-              title="មើលគំរូផ្ទាល់"
-              description="Live appearance preview"
-            />
-
-            <div
-              className="st-preview"
-              style={{
-                fontFamily: `"${appearance.khmer_font}", "${appearance.latin_font}", sans-serif`,
-                background: dark ? '#0f172a' : '#fff',
-                color: dark ? '#f8fafc' : '#172033',
-              }}
-            >
-              <div
-                className="st-preview-header"
-                style={{ background: previewBackground }}
-              >
-                <div className="st-preview-logo">
-                  {logoPreview ? (
-                    <img src={logoPreview} alt="" />
-                  ) : (
-                    'IT'
-                  )}
-                </div>
-                {appearance.name || 'ITF SYSTEM'}
-              </div>
-
-              <div className="st-preview-body">
-                <div className="st-preview-sidebar">
-                  <div>▰ Dashboard</div>
-                  <div>▰ Users</div>
-                  <div>▰ Reports</div>
-                  <div>▰ Settings</div>
-                </div>
-                <div className="st-preview-content">
-                  <strong>សួស្តី! នេះជាគំរូប្រព័ន្ធ</strong>
-                  <p className="mt-2 mb-3 opacity-75">
-                    Khmer: {appearance.khmer_font}
-                    <br />
-                    Latin: {appearance.latin_font}
-                  </p>
-                  <span
-                    className="badge rounded-pill px-3 py-2"
-                    style={{ background: appearance.color, color: '#fff' }}
-                  >
-                    ប៊ូតុងគំរូ
-                  </span>
-                </div>
-              </div>
-
-              <div
-                className="st-preview-footer"
-                style={{ background: appearance.color }}
-              >
-                ITF SYSTEM · Footer Preview
-              </div>
+          <label className="form-label small mb-1">{tr('Logo')}</label>
+          <div className="d-flex align-items-center gap-3 mb-3">
+            <div className="rounded-3 border d-flex align-items-center justify-content-center bg-body-tertiary" style={{ width: 72, height: 72, overflow: 'hidden' }}>
+              {logo ? <img src={logo} alt="" style={{ maxWidth: '100%', maxHeight: '100%' }} /> : <i className="bi bi-image fs-3 text-muted" />}
             </div>
-
-            <div className="mt-4 p-3 rounded-3" style={{ background: '#f8fafc' }}>
-              <div className="small fw-bold text-dark mb-2">ព័ត៌មាន Theme</div>
-              <div className="small text-muted">
-                ពណ៌៖ {appearance.color}
-                <br />
-                របៀប៖ {dark ? 'Dark Mode' : 'Light Mode'}
-                <br />
-                Gradient៖ {appearance.gradient ? 'Enabled' : 'Disabled'}
-              </div>
+            <div>
+              <label className="btn btn-sm btn-outline-primary mb-1"><i className="bi bi-upload" /> {tr('Choose image')}<input type="file" accept="image/png,image/jpeg" hidden onChange={pickLogo} /></label>
+              {logo && <div><button type="button" className="btn btn-sm btn-link text-danger p-0" onClick={removeLogo}>{tr('Remove logo')}</button></div>}
+              <div className="form-text">{tr('PNG or JPG, under 1 MB')}</div>
             </div>
-          </Panel>
-        </div>
-      )}
-
-      {/* FOOTER */}
-      {activeTab === 'footer' && isAdmin && (
-        <div className="st-grid">
-          <Panel>
-            <PanelTitle
-              icon="📢"
-              title="ការកំណត់បាតទំព័រ"
-              description="Footer Ticker Settings"
-            />
-
-            <form onSubmit={saveFooter}>
-              <div className="st-switch-row">
-                <div>
-                  <strong>បង្ហាញ Footer Ticker</strong>
-                  <small>បើក ឬបិទអត្ថបទរត់នៅបាតទំព័រ</small>
-                </div>
-                <input
-                  className="st-switch"
-                  type="checkbox"
-                  checked={footer.enabled}
-                  onChange={e => updateFooter('enabled', e.target.checked)}
-                />
-              </div>
-
-              <Field
-                label="អត្ថបទបាតទំព័រ"
-                hint={`${footer.text.length}/300 តួអក្សរ`}
-              >
-                <textarea
-                  className="st-input st-textarea"
-                  rows={4}
-                  maxLength={300}
-                  value={footer.text}
-                  onChange={e => updateFooter('text', e.target.value)}
-                  placeholder="បញ្ចូលលេខទូរស័ព្ទ ឬសេចក្តីជូនដំណឹង..."
-                />
-              </Field>
-
-              <Field label="ល្បឿនរត់ (Ticker Speed)">
-                <select
-                  className="st-input"
-                  value={footer.speed}
-                  onChange={e => updateFooter('speed', e.target.value)}
-                >
-                  {SPEEDS.map(speed => (
-                    <option key={speed.value} value={speed.value}>
-                      {speed.label}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-
-              <SaveButton busy={busy === 'footer'}>
-                រក្សាទុកបាតទំព័រ
-              </SaveButton>
-            </form>
-          </Panel>
-
-          <Panel>
-            <PanelTitle
-              icon="📺"
-              title="មើលគំរូ Footer"
-              description="Live ticker preview"
-            />
-
-            {footer.enabled && footer.text.trim() ? (
-              <div
-                className="st-ticker"
-                style={{ background: appearance.color }}
-              >
-                <span style={{ animationDuration: selectedSpeed }}>
-                  {footer.text}
-                </span>
-              </div>
-            ) : (
-              <div className="p-4 rounded-3 text-center small text-muted" style={{ background: '#f8fafc' }}>
-                Footer ត្រូវបានបិទ ឬមិនទាន់មានអត្ថបទ។
-              </div>
-            )}
-
-            <div className="mt-4 p-3 rounded-3" style={{ background: '#f8fafc' }}>
-              <div className="small fw-bold mb-2">ស្ថានភាព Footer</div>
-              <div className="d-flex justify-content-between small mb-2">
-                <span className="text-muted">បង្ហាញ Footer</span>
-                <strong>{footer.enabled ? 'បើក' : 'បិទ'}</strong>
-              </div>
-              <div className="d-flex justify-content-between small">
-                <span className="text-muted">ល្បឿន</span>
-                <strong>{SPEEDS.find(s => s.value === footer.speed)?.label}</strong>
-              </div>
-            </div>
-          </Panel>
-        </div>
-      )}
-
-      {/* MONTHLY REPORT DEFAULTS */}
-      {activeTab === 'report' && isAdmin && (
-        <form onSubmit={saveDefaults}>
-          <div className="st-grid">
-            <Panel>
-              <div className="st-unit-heading">
-                <span className="st-unit-number">01</span>
-                <div>
-                  <h5>ការិយាល័យបច្ចេកទេសព័ត៌មានវិទ្យា</h5>
-                  <small className="text-muted">IT Technical Office</small>
-                </div>
-              </div>
-
-              <Field label="ក្បាលរបាយការណ៍">
-                <textarea
-                  className="st-input st-textarea"
-                  rows={3}
-                  value={defaults.it_office.report_header}
-                  onChange={e => updateReport('it_office', 'report_header', e.target.value)}
-                  placeholder="បញ្ចូលក្បាលរបាយការណ៍..."
-                />
-              </Field>
-
-              <Field label="ឈ្មោះអ្នកគ្រប់គ្រង">
-                <input
-                  className="st-input"
-                  value={defaults.it_office.manager_name}
-                  onChange={e => updateReport('it_office', 'manager_name', e.target.value)}
-                  placeholder="ឈ្មោះអ្នកគ្រប់គ្រង"
-                />
-              </Field>
-
-              <Field label="លេខទូរស័ព្ទ">
-                <input
-                  className="st-input"
-                  value={defaults.it_office.phone}
-                  onChange={e => updateReport('it_office', 'phone', e.target.value)}
-                  placeholder="លេខទូរស័ព្ទ"
-                />
-              </Field>
-
-              <Field label="តួនាទីអ្នកចុះហត្ថលេខា">
-                <textarea
-                  className="st-input st-textarea"
-                  rows={2}
-                  value={defaults.it_office.signer_title}
-                  onChange={e => updateReport('it_office', 'signer_title', e.target.value)}
-                  placeholder="តួនាទីអ្នកចុះហត្ថលេខា"
-                />
-              </Field>
-
-              <Field label="ឈ្មោះអ្នកចុះហត្ថលេខា">
-                <input
-                  className="st-input"
-                  value={defaults.it_office.signer_name}
-                  onChange={e => updateReport('it_office', 'signer_name', e.target.value)}
-                  placeholder="ឈ្មោះអ្នកចុះហត្ថលេខា"
-                />
-              </Field>
-            </Panel>
-
-            <Panel>
-              <div className="st-unit-heading">
-                <span className="st-unit-number">02</span>
-                <div>
-                  <h5>មហាវិទ្យាល័យព័ត៌មានវិទ្យា</h5>
-                  <small className="text-muted">Faculty of Information Technology</small>
-                </div>
-              </div>
-
-              <Field label="ក្បាលរបាយការណ៍">
-                <textarea
-                  className="st-input st-textarea"
-                  rows={3}
-                  value={defaults.it_faculty.report_header}
-                  onChange={e => updateReport('it_faculty', 'report_header', e.target.value)}
-                  placeholder="បញ្ចូលក្បាលរបាយការណ៍..."
-                />
-              </Field>
-
-              <Field label="ឈ្មោះអ្នកគ្រប់គ្រង">
-                <input
-                  className="st-input"
-                  value={defaults.it_faculty.manager_name}
-                  onChange={e => updateReport('it_faculty', 'manager_name', e.target.value)}
-                  placeholder="ឈ្មោះអ្នកគ្រប់គ្រង"
-                />
-              </Field>
-
-              <Field label="លេខទូរស័ព្ទ">
-                <input
-                  className="st-input"
-                  value={defaults.it_faculty.phone}
-                  onChange={e => updateReport('it_faculty', 'phone', e.target.value)}
-                  placeholder="លេខទូរស័ព្ទ"
-                />
-              </Field>
-
-              <Field label="តួនាទីអ្នកចុះហត្ថលេខា">
-                <textarea
-                  className="st-input st-textarea"
-                  rows={2}
-                  value={defaults.it_faculty.signer_title}
-                  onChange={e => updateReport('it_faculty', 'signer_title', e.target.value)}
-                  placeholder="តួនាទីអ្នកចុះហត្ថលេខា"
-                />
-              </Field>
-
-              <Field label="ឈ្មោះអ្នកចុះហត្ថលេខា">
-                <input
-                  className="st-input"
-                  value={defaults.it_faculty.signer_name}
-                  onChange={e => updateReport('it_faculty', 'signer_name', e.target.value)}
-                  placeholder="ឈ្មោះអ្នកចុះហត្ថលេខា"
-                />
-              </Field>
-            </Panel>
           </div>
 
-          <div className="st-bottom-save">
-            <SaveButton busy={busy === 'report'}>
-              រក្សាទុកលំនាំដើមរបាយការណ៍
-            </SaveButton>
+          <label className="form-label small mb-1">{tr('Theme color')}</label>
+          <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
+            {PRESETS.map(c => (
+              <button type="button" key={c} aria-label={c} className="rounded-circle border-0" onClick={() => pickColor(c)}
+                style={{ width: 28, height: 28, background: c, outline: form.color.toLowerCase() === c ? '3px solid var(--bs-body-color)' : 'none', outlineOffset: 2 }} />
+            ))}
+            <input className="form-control form-control-color" type="color" aria-label={tr('Theme color')} value={form.color} onChange={e => pickColor(e.target.value)} />
+            <input className={`form-control ${HEX.test(hex) ? '' : 'is-invalid'}`} style={{ width: 110 }} maxLength="7" value={hex} onChange={e => typeHex(e.target.value)} />
+          </div>
+
+          <div className="row g-2 mb-3">
+            <div className="col-md-6">
+              <label className="form-label small mb-1">{tr('Khmer font')}</label>
+              <select className="form-select" value={form.khmer_font} onChange={e => set('khmer_font', e.target.value)}>{FONTS_KM.map(f => <option key={f}>{f}</option>)}</select>
+            </div>
+            <div className="col-md-6">
+              <label className="form-label small mb-1">{tr('Latin font')}</label>
+              <select className="form-select" value={form.latin_font} onChange={e => set('latin_font', e.target.value)}>{FONTS_LATIN.map(f => <option key={f}>{f}</option>)}</select>
+            </div>
+          </div>
+
+          <div className="form-check form-switch mb-3">
+            <input className="form-check-input" type="checkbox" role="switch" id="gradient-switch" checked={form.gradient === '1'} onChange={e => set('gradient', e.target.checked ? '1' : '0')} />
+            <label className="form-check-label" htmlFor="gradient-switch">{tr('Gradient background')}</label>
+          </div>
+
+          <div className="d-flex flex-wrap gap-2">
+            <button className="btn btn-primary" disabled={busy || !HEX.test(hex)}><i className="bi bi-save" /> {tr('Save appearance')}</button>
+            <button type="button" className="btn btn-outline-secondary" onClick={reset}><i className="bi bi-arrow-counterclockwise" /> {tr('Reset to default')}</button>
           </div>
         </form>
+      </Section>
+
+      <Section icon="eye" title="Live preview" tone="p4">
+        <BrandPreview form={form} logo={logo} footer={branding.footer_enabled !== '0' ? branding.footer_text : ''} />
+        <div className="form-text mt-2">{tr('The preview changes as you edit. Nothing is applied until you save.')}</div>
+      </Section>
+    </div>
+  )
+}
+
+/* ---------- Footer ---------- */
+
+function FooterTab() {
+  const [text, setText] = useState(branding.footer_text || '')
+  const [enabled, setEnabled] = useState(branding.footer_enabled !== '0')
+  const [speed, setSpeed] = useState(branding.footer_speed || 'normal')
+  const [note, setNote] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [seconds, setSeconds] = useState(30)
+  const first = useRef(null)
+  const shown = text.trim()
+
+  useEffect(() => {
+    if (first.current) setSeconds(Math.max(8, first.current.offsetWidth / PIXELS_PER_SECOND[speed]))
+  }, [text, speed, enabled])
+
+  async function save(e) {
+    e.preventDefault()
+    setBusy(true)
+    setNote(null)
+    try {
+      await api('/footer', { method: 'POST', body: JSON.stringify({ text, enabled, speed }) })
+      await loadBranding()
+      setNote({ type: 'success', text: tr('Footer saved') })
+    } catch (err) {
+      setNote({ type: 'danger', text: err.message })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="row g-3">
+      <Section icon="card-text" title="Footer" tone="p3" adminOnly className="col-12">
+        <div className="mb-3">
+          <div className="small text-muted mb-1">{tr('Live preview')}</div>
+          <div className="rounded-3 text-white overflow-hidden" style={{ background: 'linear-gradient(90deg, var(--brand), #4c1d95)', opacity: enabled && shown ? 1 : 0.45 }}>
+            {enabled && shown ? (
+              <div className="marquee">
+                <div className="marquee-track" style={{ '--dur': `${seconds}s` }}>
+                  <span className="marquee-item" ref={first}>{shown}</span>
+                  <span className="marquee-item" aria-hidden="true">{shown}</span>
+                </div>
+              </div>
+            ) : <div className="px-3 py-2 small">{tr('The footer is hidden')}</div>}
+          </div>
+        </div>
+        <form onSubmit={save} style={{ maxWidth: 640 }}>
+          <Note note={note} />
+          <div className="form-check form-switch mb-3">
+            <input className="form-check-input" type="checkbox" role="switch" id="footer-switch" checked={enabled} onChange={e => setEnabled(e.target.checked)} />
+            <label className="form-check-label" htmlFor="footer-switch">{tr('Show footer')}</label>
+          </div>
+          <label className="form-label small mb-1">{tr('Footer text')}</label>
+          <textarea className="form-control" rows="3" maxLength="300" value={text} onChange={e => setText(e.target.value)} />
+          <div className="d-flex justify-content-between small text-muted mb-2"><span>{tr('Leave empty to hide the footer')}</span><span>{text.length}/300</span></div>
+          {text.includes('\\') && <div className="small text-warning mb-2"><i className="bi bi-exclamation-triangle" /> {tr('The text contains a backslash. Is it a typo?')}</div>}
+          <div className="small text-muted mb-1">{tr('Scroll speed')}</div>
+          <div className="btn-group mb-3">
+            {SPEEDS.map(([value, label]) => (
+              <button type="button" key={value} className="btn btn-outline-secondary" style={speed === value ? { background: 'var(--brand)', borderColor: 'var(--brand)', color: '#fff' } : {}} onClick={() => setSpeed(value)}>{tr(label)}</button>
+            ))}
+          </div>
+          <div><button className="btn btn-primary" disabled={busy}><i className="bi bi-save" /> {tr('Save footer')}</button></div>
+        </form>
+      </Section>
+    </div>
+  )
+}
+
+/* ---------- Admin tools ---------- */
+
+function ResetPasswordCard({ me }) {
+  const [users, setUsers] = useState([])
+  const [id, setId] = useState('')
+  const [password, setPassword] = useState('')
+  const [note, setNote] = useState(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { api('/users').then(setUsers).catch(e => setNote({ type: 'danger', text: e.message })) }, [])
+
+  async function submit(e) {
+    e.preventDefault()
+    if (!window.confirm(tr('Reset this password? The user will be signed out everywhere.'))) return
+    setBusy(true)
+    setNote(null)
+    try {
+      await api(`/users/${id}/password`, { method: 'PATCH', body: JSON.stringify({ password }) })
+      setNote({ type: 'success', text: tr('Password reset') })
+      setPassword('')
+      setId('')
+    } catch (err) {
+      setNote({ type: 'danger', text: err.message })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Section icon="person-lock" title="Reset user password" tone="p6" adminOnly>
+      <form onSubmit={submit}>
+        <Note note={note} />
+        <select className="form-select mb-2" required value={id} onChange={e => setId(e.target.value)}>
+          <option value="" disabled>{tr('Select user')}</option>
+          {users.filter(u => u.id !== me.id).map(u => <option key={u.id} value={u.id}>{u.name} ({u.email})</option>)}
+        </select>
+        <PasswordInput value={password} onChange={setPassword} placeholder={tr('New password (min 8)')} autoComplete="new-password" />
+        <button className="btn btn-warning" disabled={busy || !id || password.length < 8}>{tr('Reset')}</button>
+      </form>
+    </Section>
+  )
+}
+
+function DefaultsCard() {
+  const [all, setAll] = useState(null)
+  const [unit, setUnit] = useState('it_office')
+  const [f, setF] = useState({ manager_name: '', phone: '', signer_title: '', signer_name: '' })
+  const [note, setNote] = useState(null)
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => { api('/settings/report-defaults').then(setAll).catch(e => setNote({ type: 'danger', text: e.message })) }, [])
+  useEffect(() => {
+    const row = all?.[unit] || {}
+    setF({ manager_name: row.manager_name || '', phone: row.phone || '', signer_title: row.signer_title || '', signer_name: row.signer_name || '' })
+  }, [all, unit])
+  const set = (k, v) => setF(prev => ({ ...prev, [k]: v }))
+
+  async function save(e) {
+    e.preventDefault()
+    setBusy(true)
+    setNote(null)
+    try {
+      const saved = await api(`/settings/report-defaults/${unit}`, { method: 'PUT', body: JSON.stringify(f) })
+      setAll(prev => ({ ...prev, [unit]: saved }))
+      setNote({ type: 'success', text: tr('Defaults saved') })
+    } catch (err) {
+      setNote({ type: 'danger', text: err.message })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Section icon="file-earmark-text" title="Report defaults" tone="p1" adminOnly>
+      <div className="btn-group mb-3">
+        {UNIT_KEYS.map(u => (
+          <button type="button" key={u} className="btn btn-outline-secondary btn-sm" style={unit === u ? { background: 'var(--brand)', borderColor: 'var(--brand)', color: '#fff' } : {}} onClick={() => setUnit(u)}>{tr(UNIT_NAME[u])}</button>
+        ))}
+      </div>
+      <form onSubmit={save}>
+        <Note note={note} />
+        <div className="row g-2">
+          <div className="col-md-6"><label className="form-label small mb-1">{tr('Manager')}</label><input className="form-control" maxLength="150" value={f.manager_name} onChange={e => set('manager_name', e.target.value)} /></div>
+          <div className="col-md-6"><label className="form-label small mb-1">{tr('Phone')}</label><input className="form-control" maxLength="30" value={f.phone} onChange={e => set('phone', e.target.value)} /></div>
+          <div className="col-md-6"><label className="form-label small mb-1">{tr('Signer title')}</label><textarea className="form-control" rows="2" maxLength="150" value={f.signer_title} onChange={e => set('signer_title', e.target.value)} /></div>
+          <div className="col-md-6"><label className="form-label small mb-1">{tr('Signer name')}</label><input className="form-control" maxLength="150" value={f.signer_name} onChange={e => set('signer_name', e.target.value)} /></div>
+        </div>
+        <div className="form-text my-2">{tr('Used to fill each new monthly report.')}</div>
+        <button className="btn btn-primary" disabled={busy || !all}>{tr('Save defaults')}</button>
+      </form>
+    </Section>
+  )
+}
+
+function SystemCard() {
+  const [s, setS] = useState(null)
+  const [error, setError] = useState('')
+  const load = useCallback(() => api('/system').then(r => { setS(r); setError('') }).catch(e => setError(e.message)), [])
+  useEffect(() => { load() }, [load])
+  const unsafe = s && s.debug && s.environment === 'production'
+  const row = (label, value) => <tr key={label}><th className="fw-normal text-muted" style={{ width: '45%' }}>{tr(label)}</th><td>{value}</td></tr>
+
+  return (
+    <Section icon="hdd-stack" title="System information" tone="p4" adminOnly>
+      {error && <div className="alert alert-danger py-2">{error}</div>}
+      {!s ? <div className="text-center"><div className="spinner-border spinner-border-sm" /></div> : (
+        <>
+          {unsafe && <div className="alert alert-danger py-2"><i className="bi bi-exclamation-octagon" /> {tr('Debug mode is ON in production. Set APP_DEBUG=false.')}</div>}
+          <table className="table table-sm mb-2"><tbody>
+            {row('Application', s.app)}
+            {row('Environment', <span className={`badge text-bg-${s.environment === 'production' ? 'success' : 'secondary'}`}>{s.environment}</span>)}
+            {row('Debug mode', <span className={`badge text-bg-${s.debug ? 'danger' : 'success'}`}>{s.debug ? 'ON' : 'OFF'}</span>)}
+            {row('Database', <span className={`badge text-bg-${s.database ? 'success' : 'danger'}`}>{tr(s.database ? 'Connected' : 'Error')}</span>)}
+            {row('Laravel', s.laravel)}
+            {row('PHP', s.php)}
+            {row('Server time', when(s.server_time))}
+            {row('Free disk space', s.disk_free_mb == null ? '-' : `${(s.disk_free_mb / 1024).toFixed(1)} GB`)}
+          </tbody></table>
+        </>
+      )}
+      <button className="btn btn-sm btn-outline-secondary" onClick={load}><i className="bi bi-arrow-clockwise" /> {tr('Refresh')}</button>
+    </Section>
+  )
+}
+
+const FILE_MARK = 'campus-it-settings'
+
+function TransferCard() {
+  const [note, setNote] = useState(null)
+  const [pending, setPending] = useState(null)
+  const [busy, setBusy] = useState(false)
+
+  async function exportFile() {
+    setNote(null)
+    try {
+      let defaults = {}
+      try { defaults = await api('/settings/report-defaults') } catch { /* optional */ }
+      const data = {
+        app: FILE_MARK, version: 1,
+        branding: { name: branding.name, color: branding.color, khmer_font: branding.khmer_font, latin_font: branding.latin_font, gradient: branding.gradient, logo: branding.logo || '' },
+        footer: { text: branding.footer_text || '', enabled: branding.footer_enabled !== '0', speed: branding.footer_speed || 'normal' },
+        report_defaults: defaults,
+      }
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `settings_${new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Phnom_Penh' })}.json`
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(url), 1500)
+    } catch (err) {
+      setNote({ type: 'danger', text: err.message })
+    }
+  }
+
+  async function pick(e) {
+    const file = e.target.files[0]
+    e.target.value = ''
+    setPending(null)
+    if (!file) return
+    setNote(null)
+    if (file.size > 2000000) return setNote({ type: 'danger', text: tr('File is too large') })
+    try {
+      const data = JSON.parse(await file.text())
+      if (!data || data.app !== FILE_MARK || typeof data.branding !== 'object') throw new Error('bad')
+      setPending({ name: file.name, data })
+    } catch {
+      setNote({ type: 'danger', text: tr('This is not a valid settings file') })
+    }
+  }
+
+  async function apply() {
+    const { branding: b, footer: f, report_defaults: d } = pending.data
+    setBusy(true)
+    setNote(null)
+    const errors = []
+    const step = async work => { try { await work() } catch (err) { errors.push(err.message) } }
+    await step(() => api('/branding', { method: 'POST', body: JSON.stringify({ name: String(b.name || ''), color: String(b.color || ''), khmer_font: String(b.khmer_font || ''), latin_font: String(b.latin_font || ''), gradient: b.gradient === '1' || b.gradient === true, logo: b.logo || null }) }))
+    if (f) await step(() => api('/footer', { method: 'POST', body: JSON.stringify({ text: String(f.text || ''), enabled: f.enabled !== false, speed: String(f.speed || 'normal') }) }))
+    for (const unit of UNIT_KEYS) {
+      const row = d?.[unit]
+      if (row && typeof row === 'object') await step(() => api(`/settings/report-defaults/${unit}`, { method: 'PUT', body: JSON.stringify({ manager_name: row.manager_name || null, phone: row.phone || null, signer_title: row.signer_title || null, signer_name: row.signer_name || null }) }))
+    }
+    await loadBranding()
+    setBusy(false)
+    setPending(null)
+    setNote(errors.length ? { type: 'warning', text: `${tr('Some settings were not applied')}: ${errors.join('; ')}` } : { type: 'success', text: tr('Settings imported') })
+  }
+
+  return (
+    <Section icon="arrow-left-right" title="Export / Import settings" tone="p2" adminOnly>
+      <Note note={note} />
+      <p className="small text-muted">{tr('Save the appearance, footer and report defaults to a file before a demo or a server move.')}</p>
+      <div className="d-flex flex-wrap gap-2 mb-2">
+        <button className="btn btn-outline-primary" onClick={exportFile}><i className="bi bi-download" /> {tr('Export settings')}</button>
+        <label className="btn btn-outline-secondary mb-0"><i className="bi bi-upload" /> {tr('Import settings')}<input type="file" accept=".json,application/json" hidden onChange={pick} /></label>
+      </div>
+      {pending && (
+        <div className="alert alert-warning py-2 mb-0">
+          <div className="mb-2">{pending.name}: {tr('This will replace the current appearance, footer and report defaults.')}</div>
+          <button className="btn btn-sm btn-warning me-2" disabled={busy} onClick={apply}>{tr('Apply imported settings')}</button>
+          <button className="btn btn-sm btn-secondary" onClick={() => setPending(null)}>{tr('Cancel')}</button>
+        </div>
+      )}
+    </Section>
+  )
+}
+
+/* ---------- page ---------- */
+
+export default function SettingsPage({ user }) {
+  const admin = user.is_admin
+  const tabs = [['account', 'Account', 'person-gear'], ...(admin ? [['appearance', 'Appearance', 'palette'], ['footer', 'Footer', 'card-text'], ['admin', 'Admin tools', 'shield-lock']] : [])]
+  const [tab, setTab] = useState('account')
+
+  return (
+    <div>
+      <ul className="nav nav-pills gap-1 mb-3">
+        {tabs.map(([id, label, icon]) => (
+          <li className="nav-item" key={id}>
+            <button className={`nav-link ${tab === id ? 'active' : ''}`} style={tab === id ? { background: 'var(--brand)' } : {}} onClick={() => setTab(id)}><i className={`bi bi-${icon}`} /> {tr(label)}</button>
+          </li>
+        ))}
+      </ul>
+
+      {tab === 'account' && (
+        <div className="row g-3">
+          <PreferencesCard />
+          <PasswordCard />
+          <SessionsCard />
+        </div>
+      )}
+      {admin && tab === 'appearance' && <AppearanceTab />}
+      {admin && tab === 'footer' && <FooterTab />}
+      {admin && tab === 'admin' && (
+        <div className="row g-3">
+          <ResetPasswordCard me={user} />
+          <DefaultsCard />
+          <SystemCard />
+          <TransferCard />
+        </div>
       )}
     </div>
   )

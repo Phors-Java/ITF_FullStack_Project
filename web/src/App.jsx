@@ -18,6 +18,7 @@ export default function App() {
   const [menu, setMenu] = useState(false)
   const [account, setAccount] = useState(false)
   const [dark, setDark] = useState(localStorage.getItem('theme') === 'dark')
+  useEffect(() => { const sync = () => setDark(localStorage.getItem('theme') === 'dark'); window.addEventListener('themechange', sync); return () => window.removeEventListener('themechange', sync) }, [])
 
   const load = () => api('/profile').then(setUser)
 
