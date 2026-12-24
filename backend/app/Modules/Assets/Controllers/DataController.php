@@ -14,7 +14,7 @@ class DataController extends Controller
         $qty = ['qty_total' => 'required|integer|min:0', 'qty_broken' => 'required|integer|min:0|lte:qty_total', 'note' => 'nullable|string|max:255'];
         $all = [
             'equipment' => ['equipment', 'assets', ['floor' => 'required|string|max:50', 'name' => 'required|string|max:100', 'qty_repairable' => 'required|integer|min:0'] + $qty],
-            'labs' => ['lab_items', 'labs', ['lab' => 'required|in:LAB1,LAB2', 'item' => 'required|in:student_pc,teacher_pc,chair'] + $qty],
+            'labs' => ['lab_items', 'labs', ['lab' => 'required|in:LAB1,LAB2', 'item' => 'required|string|max:100'] + $qty],
             'events' => ['events', 'events', [
                 'title' => 'required|string|max:255',
                 'event_date' => 'required|date',
