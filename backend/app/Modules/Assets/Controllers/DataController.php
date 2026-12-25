@@ -22,12 +22,21 @@ class DataController extends Controller
                 'status' => 'required|in:planned,designing,done',
                 'note' => 'nullable|string|max:255',
             ]],
+            
             'speed' => ['speed_logs', 'speed_logs', [
                 'floor' => 'required|string|max:50',
                 'download_mbps' => 'required|numeric|between:0,100000',
                 'upload_mbps' => 'required|numeric|between:0,100000',
                 'ping_ms' => 'required|integer|min:0',
                 'measured_at' => 'required|date',
+
+                // Network Details
+                'subnet_mask' => 'nullable|string|max:50',
+                'ip_address' => 'nullable|ip',
+                'gateway' => 'nullable|ip',
+                'dns_server' => 'nullable|string|max:100',
+                'router_name' => 'nullable|string|max:150',
+
                 'note' => 'nullable|string|max:255',
             ]],
         ];

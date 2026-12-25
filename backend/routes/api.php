@@ -163,7 +163,29 @@ Route::prefix('v1/data/{resource}')->middleware(['auth:sanctum', EnsureUserIsAct
     Route::post('/', [$c, 'store']);
     Route::put('{id}', [$c, 'update']);
 });
+Route::middleware(['auth:sanctum', EnsureUserIsActive::class])
+    ->prefix('v1/wifi')
+    ->group(function () {
+        $c = \App\Modules\Assets\Controllers\WifiController::class;
 
+        // Floor Management
+        Route::get('/floors', [$c, 'floors']);
+        Route::post('/floors', [$c, 'storeFloor']);
+        Route::put('/floors/{id}', [$c, 'updateFloor'])->whereNumber('id');
+        Route::patch('/floors/{id}/toggle', [$c, 'toggleFloor'])->whereNumber('id');
+
+        // Checklist Item Management
+        Route::get('/check-items', [$c, 'checkItems']);
+        Route::post('/check-items', [$c, 'storeCheckItem']);
+        Route::put('/check-items/{id}', [$c, 'updateCheckItem'])->whereNumber('id');
+        Route::patch('/check-items/{id}/toggle', [$c, 'toggleCheckItem'])->whereNumber('id');
+
+        // Daily Checklist
+        Route::get('/daily-checks', [$c, 'dailyChecks']);
+        Route::post('/daily-checks', [$c, 'saveDailyChecks']);
+        // Daily Checklist History
+        Route::get('/daily-checks/history', [$c, 'dailyCheckHistory']);
+    });
 /*
 |--------------------------------------------------------------------------
 | Reports
