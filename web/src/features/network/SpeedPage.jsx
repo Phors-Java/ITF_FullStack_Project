@@ -1,8 +1,18 @@
-
 import { useEffect, useMemo, useState } from 'react'
+import {
+  Document,
+  Packer,
+  Paragraph,
+  Table,
+  TableRow,
+  TableCell,
+  HeadingLevel,
+  WidthType,
+} from 'docx'
+
 import { api } from '../../shared/api/client'
-import './SpeedPage.css'
 import { tr } from '../../shared/i18n'
+import './SpeedPage.css'
 
 const SHIFTS = [
   { key: 'morning', label: 'ព្រឹក', en: 'Morning' },
@@ -11,9 +21,9 @@ const SHIFTS = [
 ]
 
 const todayStr = () =>
-  new Date().toLocaleDateString('en-CA', {
+  new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Phnom_Penh',
-  })
+  }).format(new Date())
 
 function cambodiaDateTime() {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -45,6 +55,14 @@ const emptySpeedForm = () => ({
   note: '',
 })
 
+const emptyItemForm = () => ({
+  name: '',
+  description: '',
+  sort_order: 0,
+  input_type: 'status',
+  unit: '',
+})
+
 function getArray(data) {
   if (Array.isArray(data)) return data
   return Array.isArray(data?.data) ? data.data : []
@@ -58,8 +76,112 @@ function localDateTime(value) {
   return String(value || '').replace('T', ' ') + ':00'
 }
 
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms))
+}
+
+async function measurePing() {
+  const samples = []
+
+  for (let i = 0; i < 3; i += 1) {
+    const started = performance.now()
+
+    const response = await fetch(
+      `https://speed.cloudflare.com/__down?bytes=0&test=${Date.now()}-${i}`,
+      {
+        cache: 'no-store',
+        mode: 'cors',
+      }
+    )
+
+    if (!response.ok) {
+      throw new Error('Ping test endpoint is unavailable.')
+    }
+
+    await response.arrayBuffer()
+    samples.push(performance.now() - started)
+    await sleep(150)
+  }
+
+  samples.sort((a, b) => a - b)
+
+  return Math.round(
+    samples.reduce((sum, value) => sum + value, 0) / samples.length
+  )
+}
+
+async function measureDownload() {
+  const bytes = 8 * 1024 * 1024
+  const started = performance.now()
+
+  const response = await fetch(
+    `https://speed.cloudflare.com/__down?bytes=${bytes}&test=${Date.now()}`,
+    {
+      cache: 'no-store',
+      mode: 'cors',
+    }
+  )
+
+  if (!response.ok) {
+    throw new Error('Download test failed.')
+  }
+
+  const data = await response.arrayBuffer()
+  const seconds = (performance.now() - started) / 1000
+
+  if (!seconds || !data.byteLength) {
+    throw new Error('Download test returned no data.')
+  }
+
+  return Number(((data.byteLength * 8) / seconds / 1000000).toFixed(2))
+}
+
+async function measureUpload() {
+  const bytes = 2 * 1024 * 1024
+  const payload = new Blob(
+    [new Uint8Array(bytes)],
+    { type: 'application/octet-stream' }
+  )
+
+  const started = performance.now()
+
+  const response = await fetch(
+    `https://speed.cloudflare.com/__up?test=${Date.now()}`,
+    {
+      method: 'POST',
+      body: payload,
+      cache: 'no-store',
+      mode: 'cors',
+    }
+  )
+
+  if (!response.ok) {
+    throw new Error('Upload test failed.')
+  }
+
+  await response.arrayBuffer()
+
+  const seconds = (performance.now() - started) / 1000
+
+  if (!seconds) {
+    throw new Error('Upload test returned an invalid result.')
+  }
+
+  return Number(((bytes * 8) / seconds / 1000000).toFixed(2))
+}
+
+function formatValue(row) {
+  if (row.value !== null && row.value !== undefined && row.value !== '') {
+    return `${row.value}${row.unit ? ` ${row.unit}` : ''}`
+  }
+
+  if (row.status === 'good') return 'Good'
+  if (row.status === 'bad') return 'Not Good'
+
+  return '-'
+}
+
 export default function SpeedPage({ user }) {
-  // Use the MSM global language system.
   const t = tr
 
   const [floors, setFloors] = useState([])
@@ -67,6 +189,7 @@ export default function SpeedPage({ user }) {
 
   const [speedRows, setSpeedRows] = useState([])
   const [checkItems, setCheckItems] = useState([])
+
   const [dailyByShift, setDailyByShift] = useState({
     morning: [],
     afternoon: [],
@@ -82,32 +205,36 @@ export default function SpeedPage({ user }) {
   const [floorForm, setFloorForm] = useState({ name: '' })
   const [editingFloorId, setEditingFloorId] = useState(null)
 
-  const [itemForm, setItemForm] = useState({
-    name: '',
-    description: '',
-    sort_order: 0,
-  })
+  const [itemForm, setItemForm] = useState(emptyItemForm())
   const [editingItemId, setEditingItemId] = useState(null)
 
   const [historyFrom, setHistoryFrom] = useState('')
   const [historyTo, setHistoryTo] = useState('')
+  const [historyShift, setHistoryShift] = useState('')
+  const [historyStatus, setHistoryStatus] = useState('')
   const [historyRows, setHistoryRows] = useState([])
 
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [loading, setLoading] = useState(false)
 
+  const [networkInfo, setNetworkInfo] = useState(null)
+  const [networkRefreshing, setNetworkRefreshing] = useState(false)
+
+  const [speedTesting, setSpeedTesting] = useState(false)
+  const [speedTestStep, setSpeedTestStep] = useState('')
+  const [speedTestResult, setSpeedTestResult] = useState(null)
+
   const activeFloors = useMemo(
-    () => floors.filter(f => Boolean(f.is_active)),
+    () => floors.filter(floor => Boolean(floor.is_active)),
     [floors]
   )
 
   const currentFloor = floors.find(
-    f => String(f.id) === String(selectedFloor)
+    floor => String(floor.id) === String(selectedFloor)
   )
 
-  // Historical dates display all shifts.
-  // Today's columns appear according to Cambodia local time.
+  // Preserve the existing Cambodia-time shift visibility.
   const shiftColumns = useMemo(() => {
     const today = todayStr()
 
@@ -131,6 +258,65 @@ export default function SpeedPage({ user }) {
 
     return SHIFTS
   }, [date])
+
+  const visibleSpeedRows = useMemo(
+    () =>
+      speedRows
+        .filter(row => {
+          if (!selectedFloor) return true
+          return String(row.floor) === String(currentFloor?.name)
+        })
+        .sort(
+          (a, b) => new Date(b.measured_at) - new Date(a.measured_at)
+        ),
+    [speedRows, selectedFloor, currentFloor]
+  )
+
+  const latestSpeedByFloor = useMemo(
+    () =>
+      activeFloors.map(floor => {
+        const latest = speedRows
+          .filter(row => row.floor === floor.name)
+          .sort(
+            (a, b) => new Date(b.measured_at) - new Date(a.measured_at)
+          )[0]
+
+        return { floor, latest }
+      }),
+    [activeFloors, speedRows]
+  )
+
+  const dailySummary = useMemo(() => {
+    const all = shiftColumns.flatMap(
+      shift => dailyByShift[shift.key] || []
+    )
+
+    return {
+      good: all.filter(item => item.status === 'good').length,
+      bad: all.filter(item => item.status === 'bad').length,
+      unchecked: all.filter(item => {
+        if (item.input_type === 'text' || item.configured_input_type === 'text') {
+          return !item.value
+        }
+
+        if (item.input_type === 'number' || item.configured_input_type === 'number') {
+          return item.value === null || item.value === undefined || item.value === ''
+        }
+
+        return !item.status
+      }).length,
+    }
+  }, [dailyByShift, shiftColumns])
+
+  function notifyError(message) {
+    setError(message)
+    setSuccess('')
+  }
+
+  function notifySuccess(message) {
+    setSuccess(t(message))
+    setError('')
+  }
 
   async function loadFloors() {
     const data = await api('/wifi/floors')
@@ -185,8 +371,15 @@ export default function SpeedPage({ user }) {
         loadFloors(),
         loadSpeedRows(),
       ])
+
+      if (selectedFloor) {
+        await Promise.all([
+          loadCheckItems(selectedFloor),
+          loadDailyChecks(selectedFloor),
+        ])
+      }
     } catch (e) {
-      setError(e.message)
+      notifyError(e.message)
     } finally {
       setLoading(false)
     }
@@ -197,61 +390,25 @@ export default function SpeedPage({ user }) {
   }, [])
 
   useEffect(() => {
-    if (selectedFloor) {
-      loadCheckItems(selectedFloor).catch(e => setError(e.message))
-      loadDailyChecks(selectedFloor).catch(e => setError(e.message))
-    } else {
+    if (!selectedFloor) {
       setCheckItems([])
       setDailyByShift({
         morning: [],
         afternoon: [],
         evening: [],
       })
+      return
     }
+
+    loadCheckItems(selectedFloor).catch(e => notifyError(e.message))
+    loadDailyChecks(selectedFloor).catch(e => notifyError(e.message))
   }, [selectedFloor])
 
   useEffect(() => {
     if (selectedFloor) {
-      loadDailyChecks(selectedFloor).catch(e => setError(e.message))
+      loadDailyChecks(selectedFloor).catch(e => notifyError(e.message))
     }
   }, [date])
-
-  const visibleSpeedRows = useMemo(
-    () =>
-      speedRows
-        .filter(row => {
-          if (!selectedFloor) return true
-          return String(row.floor) === String(currentFloor?.name)
-        })
-        .sort(
-          (a, b) =>
-            new Date(b.measured_at) - new Date(a.measured_at)
-        ),
-    [speedRows, selectedFloor, currentFloor]
-  )
-
-  const latestSpeedByFloor = useMemo(() => {
-    return activeFloors.map(floor => {
-      const latest = speedRows
-        .filter(row => row.floor === floor.name)
-        .sort(
-          (a, b) =>
-            new Date(b.measured_at) - new Date(a.measured_at)
-        )[0]
-
-      return { floor, latest }
-    })
-  }, [activeFloors, speedRows])
-
-  function notifyError(message) {
-    setError(message)
-    setSuccess('')
-  }
-
-  function notifySuccess(message) {
-    setSuccess(t(message))
-    setError('')
-  }
 
   function resetFloorForm() {
     setFloorForm({ name: '' })
@@ -261,12 +418,11 @@ export default function SpeedPage({ user }) {
   function editFloor(floor) {
     setEditingFloorId(floor.id)
     setFloorForm({ name: floor.name })
+    setTab('floors')
   }
 
   async function saveFloor(e) {
     e.preventDefault()
-    setError('')
-    setSuccess('')
 
     try {
       await api(
@@ -287,11 +443,11 @@ export default function SpeedPage({ user }) {
 
   async function toggleFloor(floor) {
     const isActive = Boolean(floor.is_active)
-    const confirmMessage = isActive
+    const message = isActive
       ? 'Disable this floor?'
       : 'Enable this floor?'
 
-    if (!window.confirm(t(confirmMessage))) return
+    if (!window.confirm(t(message))) return
 
     try {
       await api(`/wifi/floors/${floor.id}/toggle`, {
@@ -312,8 +468,7 @@ export default function SpeedPage({ user }) {
 
   function resetItemForm() {
     setItemForm({
-      name: '',
-      description: '',
+      ...emptyItemForm(),
       sort_order: checkItems.length + 1,
     })
     setEditingItemId(null)
@@ -325,13 +480,14 @@ export default function SpeedPage({ user }) {
       name: item.name || '',
       description: item.description || '',
       sort_order: item.sort_order || 0,
+      input_type: item.input_type || 'status',
+      unit: item.unit || '',
     })
+    setTab('items')
   }
 
   async function saveItem(e) {
     e.preventDefault()
-    setError('')
-    setSuccess('')
 
     if (!selectedFloor) {
       notifyError(t('Please select a floor first.'))
@@ -344,6 +500,8 @@ export default function SpeedPage({ user }) {
         name: itemForm.name,
         description: itemForm.description,
         sort_order: Number(itemForm.sort_order || 0),
+        input_type: itemForm.input_type,
+        unit: itemForm.input_type === 'number' ? itemForm.unit : null,
       }
 
       await api(
@@ -356,6 +514,7 @@ export default function SpeedPage({ user }) {
 
       resetItemForm()
       await loadCheckItems()
+      await loadDailyChecks()
       notifySuccess('Checklist item saved successfully.')
     } catch (e) {
       notifyError(e.message)
@@ -364,11 +523,11 @@ export default function SpeedPage({ user }) {
 
   async function toggleItem(item) {
     const isActive = Boolean(item.is_active)
-    const confirmMessage = isActive
+    const message = isActive
       ? 'Disable this checklist item?'
       : 'Enable this checklist item?'
 
-    if (!window.confirm(t(confirmMessage))) return
+    if (!window.confirm(t(message))) return
 
     try {
       await api(`/wifi/check-items/${item.id}/toggle`, {
@@ -376,6 +535,7 @@ export default function SpeedPage({ user }) {
       })
 
       await loadCheckItems()
+      await loadDailyChecks()
 
       notifySuccess(
         isActive
@@ -394,6 +554,7 @@ export default function SpeedPage({ user }) {
     })
 
     setEditingSpeedId(null)
+    setSpeedTestResult(null)
   }
 
   function editSpeed(row) {
@@ -410,8 +571,6 @@ export default function SpeedPage({ user }) {
 
   async function saveSpeed(e) {
     e.preventDefault()
-    setError('')
-    setSuccess('')
 
     try {
       const body = {
@@ -454,10 +613,97 @@ export default function SpeedPage({ user }) {
     }
   }
 
-  function updateDailyStatus(shiftKey, itemId, field, value) {
+  async function refreshNetwork() {
+    setNetworkRefreshing(true)
+    setNetworkInfo(null)
+
+    try {
+      if (!navigator.onLine) {
+        throw new Error('This device is offline.')
+      }
+
+      const connection =
+        navigator.connection ||
+        navigator.mozConnection ||
+        navigator.webkitConnection
+
+      const info = {
+        online: navigator.onLine,
+        effectiveType: connection?.effectiveType || 'Unavailable',
+        downlink: connection?.downlink
+          ? `${connection.downlink} Mbps`
+          : 'Unavailable',
+        rtt: connection?.rtt
+          ? `${connection.rtt} ms`
+          : 'Unavailable',
+      }
+
+      setNetworkInfo(info)
+      notifySuccess('Network information refreshed.')
+    } catch (e) {
+      notifyError(e.message)
+    } finally {
+      setNetworkRefreshing(false)
+    }
+  }
+
+  async function startSpeedTest() {
+    if (speedTesting) return
+
+    if (!navigator.onLine) {
+      notifyError('This device is offline.')
+      return
+    }
+
+    setSpeedTesting(true)
+    setSpeedTestResult(null)
+    setSpeedTestStep(t('Testing ping...'))
+    setError('')
+    setSuccess('')
+
+    try {
+      const ping = await measurePing()
+
+      setSpeedTestStep(t('Testing download speed...'))
+      const download = await measureDownload()
+
+      setSpeedTestStep(t('Testing upload speed...'))
+      const upload = await measureUpload()
+
+      const result = {
+        ping_ms: ping,
+        download_mbps: download,
+        upload_mbps: upload,
+        measured_at: cambodiaDateTime(),
+      }
+
+      setSpeedTestResult(result)
+
+      setSpeedForm(previous => ({
+        ...previous,
+        floor: previous.floor || currentFloor?.name || '',
+        ping_ms: String(result.ping_ms),
+        download_mbps: String(result.download_mbps),
+        upload_mbps: String(result.upload_mbps),
+        measured_at: result.measured_at,
+      }))
+
+      setSpeedTestStep('')
+      notifySuccess('Speed test completed. Review the values before saving.')
+    } catch (e) {
+      setSpeedTestStep('')
+      notifyError(
+        `${e.message} Please check your Internet connection and try again.`
+      )
+    } finally {
+      setSpeedTesting(false)
+    }
+  }
+
+  function updateDailyValue(shiftKey, itemId, field, value) {
     setDailyByShift(previous => ({
       ...previous,
-      [shiftKey]: previous[shiftKey].map(item =>
+      [shiftKey]: (previous[shiftKey] || []).map(item =>
         String(item.check_item_id) === String(itemId)
           ? { ...item, [field]: value }
           : item
@@ -476,16 +722,25 @@ export default function SpeedPage({ user }) {
       return
     }
 
-    setError('')
-    setSuccess('')
-
     try {
       await Promise.all(
         shiftColumns.map(shift => {
           const checks = (dailyByShift[shift.key] || [])
             .filter(item => item.is_active)
+            .filter(item => {
+              const type = item.configured_input_type || item.input_type || 'status'
+
+              if (type === 'number' || type === 'text') {
+                return item.value !== null &&
+                  item.value !== undefined &&
+                  String(item.value).trim() !== ''
+              }
+
+              return Boolean(item.status)
+            })
             .map(item => ({
               check_item_id: item.check_item_id,
+              value: item.value ?? null,
               status: item.status || null,
               note: item.note || '',
             }))
@@ -516,8 +771,6 @@ export default function SpeedPage({ user }) {
       return
     }
 
-    setError('')
-
     try {
       const params = new URLSearchParams({
         floor_id: selectedFloor,
@@ -525,6 +778,8 @@ export default function SpeedPage({ user }) {
 
       if (historyFrom) params.set('from', historyFrom)
       if (historyTo) params.set('to', historyTo)
+      if (historyShift) params.set('shift', historyShift)
+      if (historyStatus) params.set('status', historyStatus)
 
       const data = await api(
         `/wifi/daily-checks/history?${params.toString()}`
@@ -542,42 +797,114 @@ export default function SpeedPage({ user }) {
     window.print()
   }
 
-  const dailySummary = useMemo(() => {
-    const all = shiftColumns.flatMap(
-      shift => dailyByShift[shift.key] || []
-    )
-
-    return {
-      good: all.filter(item => item.status === 'good').length,
-      bad: all.filter(item => item.status === 'bad').length,
-      unchecked: all.filter(item => !item.status).length,
+  async function exportHistoryWord() {
+    if (!historyRows.length) {
+      notifyError(t('No history found.'))
+      return
     }
-  }, [dailyByShift, shiftColumns])
+
+    try {
+      const header = [
+        'Date',
+        'Floor',
+        'Checklist Item',
+        'Type',
+        'Value',
+        'Status',
+        'Shift',
+        'Note',
+        'Inspector',
+      ]
+
+      const rows = historyRows.map(row => [
+        row.check_date || '',
+        row.floor_name || '',
+        row.item_name || '',
+        row.input_type || row.configured_input_type || 'status',
+        formatValue(row),
+        row.status || '-',
+        row.shift || '',
+        row.note || '',
+        row.inspector_name || '',
+      ])
+
+      const tableRows = [header, ...rows].map((cells, index) =>
+        new TableRow({
+          children: cells.map(cell =>
+            new TableCell({
+              width: { size: 100 / header.length, type: WidthType.PERCENTAGE },
+              children: [
+                new Paragraph({
+                  text: String(cell ?? ''),
+                  bold: index === 0,
+                }),
+              ],
+            })
+          ),
+        })
+      )
+
+      const document = new Document({
+        sections: [
+          {
+            children: [
+              new Paragraph({
+                text: 'Daily WiFi Checklist History',
+                heading: HeadingLevel.HEADING_1,
+              }),
+              new Paragraph(
+                `Floor: ${currentFloor?.name || selectedFloor}`
+              ),
+              new Paragraph(
+                `Exported: ${new Date().toLocaleString('en-GB', {
+                  timeZone: 'Asia/Phnom_Penh',
+                })}`
+              ),
+              new Paragraph(''),
+              new Table({
+                width: { size: 100, type: WidthType.PERCENTAGE },
+                rows: tableRows,
+              }),
+            ],
+          },
+        ],
+      })
+
+      const blob = await Packer.toBlob(document)
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+
+      link.href = url
+      link.download = `wifi-check-history-${todayStr()}.docx`
+      link.click()
+
+      URL.revokeObjectURL(url)
+      notifySuccess('Word file exported successfully.')
+    } catch (e) {
+      notifyError(e.message)
+    }
+  }
 
   return (
     <div className="container-fluid mt-4 wifi-management">
-
       {/* HEADER */}
       <div className="wifi-page-header d-flex flex-wrap justify-content-between align-items-center mb-3">
         <div>
           <h4 className="wifi-page-title mb-1">
             {t('WiFi Management')}
           </h4>
-
           <div className="wifi-page-subtitle text-muted small">
             {t('Internet Speed Monitoring & Daily Checklist')}
           </div>
         </div>
 
-        <div className="d-flex flex-wrap align-items-center gap-2 mt-3 mt-md-0">
-          <button
-            className="btn btn-outline-primary"
-            onClick={refresh}
-            disabled={loading}
-          >
-            {loading ? t('Loading...') : t('Refresh')}
-          </button>
-        </div>
+        <button
+          className="btn btn-outline-primary"
+          onClick={refresh}
+          disabled={loading}
+        >
+          {loading ? t('Loading...') : t('Refresh')}
+        </button>
       </div>
 
       {error && (
@@ -615,29 +942,22 @@ export default function SpeedPage({ user }) {
                 className="form-select"
                 value={selectedFloor}
                 onChange={e => {
-                  const nextFloorId = e.target.value
-                  const nextFloor = floors.find(
-                    floor => String(floor.id) === String(nextFloorId)
+                  const floorId = e.target.value
+                  const floor = floors.find(
+                    item => String(item.id) === String(floorId)
                   )
 
-                  setSelectedFloor(nextFloorId)
-
+                  setSelectedFloor(floorId)
                   setSpeedForm({
                     ...emptySpeedForm(),
-                    floor: nextFloor?.name || '',
+                    floor: floor?.name || '',
                   })
                   setEditingSpeedId(null)
-
-                  setItemForm({
-                    name: '',
-                    description: '',
-                    sort_order: 1,
-                  })
+                  setItemForm(emptyItemForm())
                   setEditingItemId(null)
                 }}
               >
                 <option value="">{t('All Floors')}</option>
-
                 {floors.map(floor => (
                   <option key={floor.id} value={floor.id}>
                     {floor.name}
@@ -682,44 +1002,22 @@ export default function SpeedPage({ user }) {
       {tab === 'dashboard' && (
         <>
           <div className="row g-3 mb-3">
-            <div className="col-md-4">
-              <div className="card wifi-stat-card h-100">
-                <div className="card-body">
-                  <div className="wifi-stat-label text-muted">
-                    {t('Active Floors')}
+            {[
+              ['Active Floors', activeFloors.length],
+              ['Speed Records', speedRows.length],
+              ['Checklist Items', checkItems.filter(i => i.is_active).length],
+            ].map(([label, value]) => (
+              <div className="col-md-4" key={label}>
+                <div className="card wifi-stat-card h-100">
+                  <div className="card-body">
+                    <div className="wifi-stat-label text-muted">
+                      {t(label)}
+                    </div>
+                    <h3 className="wifi-stat-value">{value}</h3>
                   </div>
-                  <h3 className="wifi-stat-value">
-                    {activeFloors.length}
-                  </h3>
                 </div>
               </div>
-            </div>
-
-            <div className="col-md-4">
-              <div className="card wifi-stat-card h-100">
-                <div className="card-body">
-                  <div className="wifi-stat-label text-muted">
-                    {t('Speed Records')}
-                  </div>
-                  <h3 className="wifi-stat-value">
-                    {speedRows.length}
-                  </h3>
-                </div>
-              </div>
-            </div>
-
-            <div className="col-md-4">
-              <div className="card wifi-stat-card h-100">
-                <div className="card-body">
-                  <div className="wifi-stat-label text-muted">
-                    {t('Checklist Items')}
-                  </div>
-                  <h3 className="wifi-stat-value">
-                    {checkItems.filter(i => i.is_active).length}
-                  </h3>
-                </div>
-              </div>
-            </div>
+            ))}
           </div>
 
           <div className="card">
@@ -777,11 +1075,88 @@ export default function SpeedPage({ user }) {
             </div>
 
             <div className="card-body">
+              {/* NETWORK REFRESH */}
+              <div className="border rounded p-3 mb-3">
+                <div className="d-flex flex-wrap gap-2 align-items-center">
+                  <button
+                    type="button"
+                    className="btn btn-outline-primary"
+                    onClick={refreshNetwork}
+                    disabled={networkRefreshing}
+                  >
+                    {networkRefreshing
+                      ? t('Refreshing...')
+                      : t('Refresh Network')}
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn btn-success"
+                    onClick={startSpeedTest}
+                    disabled={speedTesting}
+                  >
+                    {speedTesting
+                      ? t('Testing...')
+                      : t('Start Speed Test')}
+                  </button>
+                </div>
+
+                {networkInfo && (
+                  <div className="row g-2 mt-2">
+                    <div className="col-md-3">
+                      <small className="text-muted">{t('Connection')}</small>
+                      <div>{networkInfo.online ? 'Online' : 'Offline'}</div>
+                    </div>
+                    <div className="col-md-3">
+                      <small className="text-muted">Network Type</small>
+                      <div>{networkInfo.effectiveType}</div>
+                    </div>
+                    <div className="col-md-3">
+                      <small className="text-muted">Browser Downlink</small>
+                      <div>{networkInfo.downlink}</div>
+                    </div>
+                    <div className="col-md-3">
+                      <small className="text-muted">Browser RTT</small>
+                      <div>{networkInfo.rtt}</div>
+                    </div>
+                  </div>
+                )}
+
+                {speedTestStep && (
+                  <div className="small text-primary mt-3">
+                    {speedTestStep}
+                  </div>
+                )}
+
+                {speedTestResult && (
+                  <div className="alert alert-success mt-3 mb-0">
+                    <strong>{t('Speed Test Result')}</strong>
+                    <div className="row mt-2">
+                      <div className="col-md-4">
+                        Download: {speedTestResult.download_mbps} Mbps
+                      </div>
+                      <div className="col-md-4">
+                        Upload: {speedTestResult.upload_mbps} Mbps
+                      </div>
+                      <div className="col-md-4">
+                        Ping: {speedTestResult.ping_ms} ms
+                      </div>
+                    </div>
+                    <small>
+                      {t('Values have been filled into the form. Review before saving.')}
+                    </small>
+                  </div>
+                )}
+
+                <div className="small text-muted mt-2">
+                  {t('Network refresh cannot automatically read WiFi name, router name or access point from the browser.')}
+                </div>
+              </div>
+
               <form onSubmit={saveSpeed}>
                 <div className="row g-3">
                   <div className="col-md-4">
                     <label className="form-label">{t('Floor')}</label>
-
                     <select
                       className="form-select"
                       required
@@ -794,7 +1169,6 @@ export default function SpeedPage({ user }) {
                       }
                     >
                       <option value="">{t('Select Floor')}</option>
-
                       {activeFloors.map(floor => (
                         <option key={floor.id} value={floor.name}>
                           {floor.name}
@@ -816,7 +1190,6 @@ export default function SpeedPage({ user }) {
                   ].map(([name, label, type]) => (
                     <div className="col-md-4" key={name}>
                       <label className="form-label">{t(label)}</label>
-
                       <input
                         className="form-control"
                         type={type}
@@ -915,7 +1288,6 @@ export default function SpeedPage({ user }) {
                         >
                           {t('Edit')}
                         </button>
-
                         <button
                           className="btn btn-sm btn-outline-danger"
                           onClick={() => deleteSpeed(row)}
@@ -947,9 +1319,7 @@ export default function SpeedPage({ user }) {
             <div className="card-body">
               <div className="row g-3 align-items-end">
                 <div className="col-md-4">
-                  <label className="form-label">
-                    {t('Checklist Date')}
-                  </label>
+                  <label className="form-label">{t('Checklist Date')}</label>
                   <input
                     type="date"
                     className="form-control"
@@ -962,7 +1332,6 @@ export default function SpeedPage({ user }) {
                   <div className="small text-muted">
                     {t('Timezone: Cambodia (Asia/Phnom_Penh)')}
                   </div>
-
                   <div className="small text-muted">
                     {shiftColumns.length
                       ? `${t('Visible shifts:')} ${shiftColumns.map(s => t(s.en)).join(', ')}`
@@ -1014,9 +1383,8 @@ export default function SpeedPage({ user }) {
                     <th style={{ minWidth: 220 }}>
                       {t('Checklist Item')}
                     </th>
-
                     {shiftColumns.map(shift => (
-                      <th key={shift.key} style={{ minWidth: 220 }}>
+                      <th key={shift.key} style={{ minWidth: 240 }}>
                         {t(shift.en)}
                       </th>
                     ))}
@@ -1028,13 +1396,15 @@ export default function SpeedPage({ user }) {
                     <tr key={item.id}>
                       <td>
                         <div className="fw-semibold">{item.name}</div>
-
                         {item.description && (
                           <div className="small text-muted">
                             {item.description}
                           </div>
                         )}
-
+                        <div className="small text-muted">
+                          {t(item.input_type || 'status')}
+                          {item.unit ? ` (${item.unit})` : ''}
+                        </div>
                         {!item.is_active && (
                           <span className="badge bg-secondary">
                             {t('Disabled')}
@@ -1048,33 +1418,81 @@ export default function SpeedPage({ user }) {
                             String(row.check_item_id) === String(item.id)
                         )
 
+                        const type = item.input_type || 'status'
+
                         return (
                           <td key={shift.key}>
-                            <select
-                              className="form-select form-select-sm mb-2"
-                              disabled={!item.is_active}
-                              value={saved?.status || ''}
-                              onChange={e =>
-                                updateDailyStatus(
-                                  shift.key,
-                                  item.id,
-                                  'status',
-                                  e.target.value || null
-                                )
-                              }
-                            >
-                              <option value="">{t('Not Checked')}</option>
-                              <option value="good">✓ {t('Good')}</option>
-                              <option value="bad">✕ {t('Not Good')}</option>
-                            </select>
+                            {type === 'status' && (
+                              <select
+                                className="form-select form-select-sm"
+                                disabled={!item.is_active}
+                                value={saved?.status || ''}
+                                onChange={e =>
+                                  updateDailyValue(
+                                    shift.key,
+                                    item.id,
+                                    'status',
+                                    e.target.value || null
+                                  )
+                                }
+                              >
+                                <option value="">{t('Not Checked')}</option>
+                                <option value="good">✓ {t('Good')}</option>
+                                <option value="bad">✕ {t('Not Good')}</option>
+                              </select>
+                            )}
+
+                            {type === 'number' && (
+                              <div className="input-group input-group-sm">
+                                <input
+                                  type="number"
+                                  step="any"
+                                  className="form-control"
+                                  disabled={!item.is_active}
+                                  placeholder={t('Enter value')}
+                                  value={saved?.value ?? ''}
+                                  onChange={e =>
+                                    updateDailyValue(
+                                      shift.key,
+                                      item.id,
+                                      'value',
+                                      e.target.value
+                                    )
+                                  }
+                                />
+                                {item.unit && (
+                                  <span className="input-group-text">
+                                    {item.unit}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+
+                            {type === 'text' && (
+                              <textarea
+                                className="form-control form-control-sm"
+                                rows="2"
+                                disabled={!item.is_active}
+                                placeholder={t('Enter value')}
+                                value={saved?.value ?? ''}
+                                onChange={e =>
+                                  updateDailyValue(
+                                    shift.key,
+                                    item.id,
+                                    'value',
+                                    e.target.value
+                                  )
+                                }
+                              />
+                            )}
 
                             <input
-                              className="form-control form-control-sm"
+                              className="form-control form-control-sm mt-2"
                               placeholder={t('Note / Issue')}
                               disabled={!item.is_active}
                               value={saved?.note || ''}
                               onChange={e =>
-                                updateDailyStatus(
+                                updateDailyValue(
                                   shift.key,
                                   item.id,
                                   'note',
@@ -1118,10 +1536,7 @@ export default function SpeedPage({ user }) {
 
                   {selectedFloor && !shiftColumns.length && (
                     <tr>
-                      <td
-                        colSpan="1"
-                        className="text-center text-muted py-3"
-                      >
+                      <td colSpan="1" className="text-center text-muted py-3">
                         {t('Checklist columns are not available yet.')}
                       </td>
                     </tr>
@@ -1140,7 +1555,7 @@ export default function SpeedPage({ user }) {
                 onClick={saveDailyChecks}
                 disabled={
                   !selectedFloor ||
-                  !checkItems.some(i => i.is_active) ||
+                  !checkItems.some(item => item.is_active) ||
                   !shiftColumns.length
                 }
               >
@@ -1161,7 +1576,7 @@ export default function SpeedPage({ user }) {
 
             <div className="card-body">
               <div className="row g-3 align-items-end">
-                <div className="col-md-4">
+                <div className="col-md-3">
                   <label className="form-label">{t('From Date')}</label>
                   <input
                     type="date"
@@ -1171,7 +1586,7 @@ export default function SpeedPage({ user }) {
                   />
                 </div>
 
-                <div className="col-md-4">
+                <div className="col-md-3">
                   <label className="form-label">{t('To Date')}</label>
                   <input
                     type="date"
@@ -1181,20 +1596,59 @@ export default function SpeedPage({ user }) {
                   />
                 </div>
 
-                <div className="col-md-4">
+                <div className="col-md-2">
+                  <label className="form-label">{t('Shift')}</label>
+                  <select
+                    className="form-select"
+                    value={historyShift}
+                    onChange={e => setHistoryShift(e.target.value)}
+                  >
+                    <option value="">{t('All Shifts')}</option>
+                    {SHIFTS.map(shift => (
+                      <option key={shift.key} value={shift.key}>
+                        {t(shift.en)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="col-md-2">
+                  <label className="form-label">{t('Status')}</label>
+                  <select
+                    className="form-select"
+                    value={historyStatus}
+                    onChange={e => setHistoryStatus(e.target.value)}
+                  >
+                    <option value="">{t('All Status')}</option>
+                    <option value="good">{t('Good')}</option>
+                    <option value="bad">{t('Not Good')}</option>
+                  </select>
+                </div>
+
+                <div className="col-md-2 d-flex flex-wrap gap-2">
                   <button
-                    className="btn btn-primary me-2"
+                    className="btn btn-primary"
                     onClick={loadHistory}
                     disabled={!selectedFloor}
                   >
-                    {t('Search History')}
+                    {t('Search')}
                   </button>
+                </div>
 
+                <div className="col-12 d-flex flex-wrap gap-2">
                   <button
                     className="btn btn-outline-secondary"
                     onClick={printReport}
                   >
                     {t('Print')}
+                  </button>
+
+                  <button
+                    className="btn btn-outline-primary"
+                    onClick={exportHistoryWord}
+                    disabled={!historyRows.length}
+                  >
+                    {t('Export Word')}
                   </button>
                 </div>
               </div>
@@ -1213,6 +1667,8 @@ export default function SpeedPage({ user }) {
                     <th>{t('Date')}</th>
                     <th>{t('Floor')}</th>
                     <th>{t('Checklist Item')}</th>
+                    <th>{t('Type')}</th>
+                    <th>{t('Value')}</th>
                     <th>{t('Shift')}</th>
                     <th>{t('Status')}</th>
                     <th>{t('Note')}</th>
@@ -1226,22 +1682,18 @@ export default function SpeedPage({ user }) {
                       <td>{row.check_date}</td>
                       <td>{row.floor_name}</td>
                       <td>{row.item_name}</td>
+                      <td>{row.input_type || row.configured_input_type || 'status'}</td>
+                      <td>{formatValue(row)}</td>
                       <td>
                         {t(SHIFTS.find(s => s.key === row.shift)?.en || row.shift)}
                       </td>
                       <td>
                         {row.status === 'good' ? (
-                          <span className="badge bg-success">
-                            {t('Good')}
-                          </span>
+                          <span className="badge bg-success">{t('Good')}</span>
                         ) : row.status === 'bad' ? (
-                          <span className="badge bg-danger">
-                            {t('Not Good')}
-                          </span>
+                          <span className="badge bg-danger">{t('Not Good')}</span>
                         ) : (
-                          <span className="badge bg-secondary">
-                            {t('Not Checked')}
-                          </span>
+                          <span className="badge bg-secondary">-</span>
                         )}
                       </td>
                       <td>{row.note || '-'}</td>
@@ -1251,7 +1703,7 @@ export default function SpeedPage({ user }) {
 
                   {!historyRows.length && (
                     <tr>
-                      <td colSpan="7" className="text-center text-muted py-3">
+                      <td colSpan="9" className="text-center text-muted py-3">
                         {t('No history found.')}
                       </td>
                     </tr>
@@ -1259,10 +1711,6 @@ export default function SpeedPage({ user }) {
                 </tbody>
               </table>
             </div>
-          </div>
-
-          <div className="alert alert-info mt-3">
-            {t('Word (.docx) export will be connected after adding the backend report endpoint.')}
           </div>
         </>
       )}
@@ -1279,9 +1727,7 @@ export default function SpeedPage({ user }) {
               <form onSubmit={saveFloor}>
                 <div className="row g-2 align-items-end">
                   <div className="col-md-6">
-                    <label className="form-label">
-                      {t('Floor Name')}
-                    </label>
+                    <label className="form-label">{t('Floor Name')}</label>
                     <input
                       className="form-control"
                       required
@@ -1298,7 +1744,6 @@ export default function SpeedPage({ user }) {
                     <button className="btn btn-primary me-2">
                       {t(editingFloorId ? 'Update Floor' : 'Add Floor')}
                     </button>
-
                     <button
                       type="button"
                       className="btn btn-secondary"
@@ -1351,7 +1796,6 @@ export default function SpeedPage({ user }) {
                         >
                           {t('Edit')}
                         </button>
-
                         <button
                           className={`btn btn-sm ${
                             floor.is_active
@@ -1397,10 +1841,8 @@ export default function SpeedPage({ user }) {
 
               <form onSubmit={saveItem}>
                 <div className="row g-3">
-                  <div className="col-md-5">
-                    <label className="form-label">
-                      {t('Item Name')}
-                    </label>
+                  <div className="col-md-4">
+                    <label className="form-label">{t('Item Name')}</label>
                     <input
                       className="form-control"
                       required
@@ -1415,10 +1857,8 @@ export default function SpeedPage({ user }) {
                     />
                   </div>
 
-                  <div className="col-md-5">
-                    <label className="form-label">
-                      {t('Description')}
-                    </label>
+                  <div className="col-md-4">
+                    <label className="form-label">{t('Description')}</label>
                     <input
                       className="form-control"
                       value={itemForm.description}
@@ -1432,9 +1872,26 @@ export default function SpeedPage({ user }) {
                   </div>
 
                   <div className="col-md-2">
-                    <label className="form-label">
-                      {t('Order')}
-                    </label>
+                    <label className="form-label">{t('Input Type')}</label>
+                    <select
+                      className="form-select"
+                      value={itemForm.input_type}
+                      onChange={e =>
+                        setItemForm({
+                          ...itemForm,
+                          input_type: e.target.value,
+                          unit: e.target.value === 'number' ? itemForm.unit : '',
+                        })
+                      }
+                    >
+                      <option value="status">{t('Status')}</option>
+                      <option value="number">{t('Number')}</option>
+                      <option value="text">{t('Text')}</option>
+                    </select>
+                  </div>
+
+                  <div className="col-md-2">
+                    <label className="form-label">{t('Order')}</label>
                     <input
                       className="form-control"
                       type="number"
@@ -1449,6 +1906,24 @@ export default function SpeedPage({ user }) {
                     />
                   </div>
 
+                  {itemForm.input_type === 'number' && (
+                    <div className="col-md-4">
+                      <label className="form-label">{t('Unit')}</label>
+                      <input
+                        className="form-control"
+                        maxLength="30"
+                        placeholder="Mbps, ms, %, °C..."
+                        value={itemForm.unit}
+                        onChange={e =>
+                          setItemForm({
+                            ...itemForm,
+                            unit: e.target.value,
+                          })
+                        }
+                      />
+                    </div>
+                  )}
+
                   <div className="col-12">
                     <button
                       className="btn btn-primary me-2"
@@ -1456,7 +1931,6 @@ export default function SpeedPage({ user }) {
                     >
                       {t(editingItemId ? 'Update Item' : 'Add Item')}
                     </button>
-
                     <button
                       type="button"
                       className="btn btn-secondary"
@@ -1482,6 +1956,8 @@ export default function SpeedPage({ user }) {
                     <th>{t('Order')}</th>
                     <th>{t('Item')}</th>
                     <th>{t('Description')}</th>
+                    <th>{t('Input Type')}</th>
+                    <th>{t('Unit')}</th>
                     <th>{t('Status')}</th>
                     <th>{t('Action')}</th>
                   </tr>
@@ -1493,6 +1969,8 @@ export default function SpeedPage({ user }) {
                       <td>{item.sort_order}</td>
                       <td>{item.name}</td>
                       <td>{item.description || '-'}</td>
+                      <td>{t(item.input_type || 'status')}</td>
+                      <td>{item.unit || '-'}</td>
                       <td>
                         {item.is_active ? (
                           <span className="badge bg-success">
@@ -1511,7 +1989,6 @@ export default function SpeedPage({ user }) {
                         >
                           {t('Edit')}
                         </button>
-
                         <button
                           className={`btn btn-sm ${
                             item.is_active
@@ -1528,7 +2005,7 @@ export default function SpeedPage({ user }) {
 
                   {!selectedFloor && (
                     <tr>
-                      <td colSpan="5" className="text-center text-muted py-3">
+                      <td colSpan="7" className="text-center text-muted py-3">
                         {t('Please select a floor first.')}
                       </td>
                     </tr>
@@ -1536,7 +2013,7 @@ export default function SpeedPage({ user }) {
 
                   {selectedFloor && !checkItems.length && (
                     <tr>
-                      <td colSpan="5" className="text-center text-muted py-3">
+                      <td colSpan="7" className="text-center text-muted py-3">
                         {t('No checklist items found.')}
                       </td>
                     </tr>
@@ -1547,7 +2024,6 @@ export default function SpeedPage({ user }) {
           </div>
         </>
       )}
-
     </div>
   )
 }
