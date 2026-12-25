@@ -15,6 +15,7 @@ import BackupPage from '../features/backup/BackupPage'
 import SettingsPage from '../features/settings/SettingsPage'
 import ProfilePage from '../features/profile/ProfilePage'
 import CrudPage from './components/CrudPage'
+import SpeedPage from '../features/network/SpeedPage'
 
 const num = (name, label, step) => ({ name, label, type: 'number', step })
 const note = { name: 'note', label: 'Note' }
@@ -76,7 +77,7 @@ export const modules = [
   { id: 'equipment', label: 'Equipment', icon: 'hdd-network', group: 'Operations', perm: 'assets.view', render: crud('equipment', 'Equipment', equipmentFields) },
   { id: 'inspection', label: 'Inspection', icon: 'clipboard-check', group: 'Operations', perm: 'assets.view', render: p => <InspectionPage user={p.user} /> },
   { id: 'labs', label: 'Labs', icon: 'pc-display', group: 'Operations', perm: 'labs.view', render: p => <LabsPage {...p} /> },
-  { id: 'speed', label: 'Speed', icon: 'wifi', group: 'Operations', perm: 'speed_logs.view', render: crud('speed', 'Speed', speedFields) },
+  { id: 'speed', label: 'WiFi Management', icon: 'wifi', group: 'Operations', perm: 'speed_logs.view', render: p => <SpeedPage {...p} /> },
   { id: 'calendar', label: 'Calendar', icon: 'calendar-event', group: 'Operations', perm: 'events.view', render: crud('events', 'Calendar', eventFields) },
   { id: 'reports', label: 'Reports', icon: 'bar-chart-line', group: 'Operations', render: p => <ReportsPage user={p.user} /> },
   { id: 'inventory', label: 'IT Inventory', icon: 'boxes', group: 'Operations', perm: 'inventory.view', render: p => <InventoryPage user={p.user} /> },

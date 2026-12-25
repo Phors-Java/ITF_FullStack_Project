@@ -1,0 +1,1497 @@
+
+import { useEffect, useMemo, useState } from 'react'
+import { api } from '../../shared/api/client'
+
+const SHIFTS = [
+  { key: 'morning', label: 'ព្រឹក', en: 'Morning' },
+  { key: 'afternoon', label: 'រសៀល', en: 'Afternoon' },
+  { key: 'evening', label: 'ល្ងាច', en: 'Evening' },
+]
+
+const todayStr = () =>
+  new Date().toLocaleDateString('en-CA', {
+    timeZone: 'Asia/Phnom_Penh',
+  })
+
+function cambodiaDateTime() {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Phnom_Penh',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date())
+
+  const get = type => parts.find(p => p.type === type)?.value || ''
+
+  return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}`
+}
+
+const emptySpeedForm = () => ({
+  floor: '',
+  download_mbps: '',
+  upload_mbps: '',
+  ping_ms: '',
+  subnet_mask: '',
+  ip_address: '',
+  gateway: '',
+  dns_server: '',
+  router_name: '',
+  measured_at: cambodiaDateTime(),
+  note: '',
+})
+
+function getArray(data) {
+  if (Array.isArray(data)) return data
+  return Array.isArray(data?.data) ? data.data : []
+}
+
+function formatDateTime(value) {
+  return String(value || '').replace(' ', 'T').slice(0, 16)
+}
+
+function localDateTime(value) {
+  return String(value || '').replace('T', ' ') + ':00'
+}
+
+export default function SpeedPage({ user }) {
+  const [floors, setFloors] = useState([])
+  const [selectedFloor, setSelectedFloor] = useState('')
+
+  const [speedRows, setSpeedRows] = useState([])
+  const [checkItems, setCheckItems] = useState([])
+  const [dailyByShift, setDailyByShift] = useState({
+    morning: [],
+    afternoon: [],
+    evening: [],
+  })
+
+  const [date, setDate] = useState(todayStr())
+  const [tab, setTab] = useState('dashboard')
+
+  const [speedForm, setSpeedForm] = useState(emptySpeedForm())
+  const [editingSpeedId, setEditingSpeedId] = useState(null)
+
+  const [floorForm, setFloorForm] = useState({ name: '' })
+  const [editingFloorId, setEditingFloorId] = useState(null)
+
+  const [itemForm, setItemForm] = useState({
+    name: '',
+    description: '',
+    sort_order: 0,
+  })
+  const [editingItemId, setEditingItemId] = useState(null)
+
+  const [historyFrom, setHistoryFrom] = useState('')
+  const [historyTo, setHistoryTo] = useState('')
+  const [historyRows, setHistoryRows] = useState([])
+
+  const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  const activeFloors = useMemo(
+    () => floors.filter(f => Boolean(f.is_active)),
+    [floors]
+  )
+
+  const currentFloor = floors.find(
+    f => String(f.id) === String(selectedFloor)
+  )
+
+  // Historical dates display all shifts.
+  // Today's columns appear according to Cambodia local time.
+  const shiftColumns = useMemo(() => {
+    const today = todayStr()
+
+    if (date && date < today) return SHIFTS
+    if (date && date > today) return []
+
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Phnom_Penh',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(new Date())
+
+    const hour = Number(parts.find(p => p.type === 'hour')?.value || 0)
+    const minute = Number(parts.find(p => p.type === 'minute')?.value || 0)
+    const currentMinutes = hour * 60 + minute
+
+    if (currentMinutes < 480) return []
+    if (currentMinutes < 810) return SHIFTS.slice(0, 1)
+    if (currentMinutes < 960) return SHIFTS.slice(0, 2)
+
+    return SHIFTS
+  }, [date])
+
+  async function loadFloors() {
+    const data = await api('/wifi/floors')
+    setFloors(getArray(data))
+  }
+
+  async function loadSpeedRows() {
+    const data = await api('/data/speed')
+    setSpeedRows(getArray(data))
+  }
+
+  async function loadCheckItems(floorId = selectedFloor) {
+    if (!floorId) {
+      setCheckItems([])
+      return
+    }
+
+    const data = await api(`/wifi/check-items?floor_id=${floorId}`)
+    setCheckItems(getArray(data))
+  }
+
+  async function loadDailyChecks(floorId = selectedFloor) {
+    if (!floorId) {
+      setDailyByShift({
+        morning: [],
+        afternoon: [],
+        evening: [],
+      })
+      return
+    }
+
+    const results = await Promise.all(
+      SHIFTS.map(async shift => {
+        const data = await api(
+          `/wifi/daily-checks?floor_id=${floorId}&check_date=${date}&shift=${shift.key}`
+        )
+
+        return [shift.key, getArray(data)]
+      })
+    )
+
+    setDailyByShift(Object.fromEntries(results))
+  }
+
+  async function refresh() {
+    setError('')
+    setSuccess('')
+    setLoading(true)
+
+    try {
+      await Promise.all([
+        loadFloors(),
+        loadSpeedRows(),
+      ])
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    refresh()
+  }, [])
+
+  useEffect(() => {
+    if (selectedFloor) {
+      loadCheckItems(selectedFloor).catch(e => setError(e.message))
+      loadDailyChecks(selectedFloor).catch(e => setError(e.message))
+    } else {
+      setCheckItems([])
+      setDailyByShift({
+        morning: [],
+        afternoon: [],
+        evening: [],
+      })
+    }
+  }, [selectedFloor])
+
+  useEffect(() => {
+    if (selectedFloor) {
+      loadDailyChecks(selectedFloor).catch(e => setError(e.message))
+    }
+  }, [date])
+
+  const visibleSpeedRows = useMemo(
+    () =>
+      speedRows
+        .filter(row => {
+          if (!selectedFloor) return true
+          return String(row.floor) === String(currentFloor?.name)
+        })
+        .sort(
+          (a, b) =>
+            new Date(b.measured_at) - new Date(a.measured_at)
+        ),
+    [speedRows, selectedFloor, currentFloor]
+  )
+
+  const latestSpeedByFloor = useMemo(() => {
+    return activeFloors.map(floor => {
+      const latest = speedRows
+        .filter(row => row.floor === floor.name)
+        .sort(
+          (a, b) =>
+            new Date(b.measured_at) - new Date(a.measured_at)
+        )[0]
+
+      return { floor, latest }
+    })
+  }, [activeFloors, speedRows])
+
+  function notifyError(message) {
+    setError(message)
+    setSuccess('')
+  }
+
+  function notifySuccess(message) {
+    setSuccess(message)
+    setError('')
+  }
+
+  // --------------------------------------------------
+  // FLOOR MANAGEMENT
+  // --------------------------------------------------
+
+  function resetFloorForm() {
+    setFloorForm({ name: '' })
+    setEditingFloorId(null)
+  }
+
+  function editFloor(floor) {
+    setEditingFloorId(floor.id)
+    setFloorForm({ name: floor.name })
+  }
+
+  async function saveFloor(e) {
+    e.preventDefault()
+    setError('')
+    setSuccess('')
+
+    try {
+      await api(
+        `/wifi/floors${editingFloorId ? `/${editingFloorId}` : ''}`,
+        {
+          method: editingFloorId ? 'PUT' : 'POST',
+          body: JSON.stringify(floorForm),
+        }
+      )
+
+      resetFloorForm()
+      await loadFloors()
+      notifySuccess('Floor saved successfully.')
+    } catch (e) {
+      notifyError(e.message)
+    }
+  }
+
+  async function toggleFloor(floor) {
+    const action = floor.is_active ? 'disable' : 'enable'
+
+    if (!window.confirm(`${action} floor "${floor.name}"?`)) return
+
+    try {
+      await api(`/wifi/floors/${floor.id}/toggle`, {
+        method: 'PATCH',
+      })
+
+      await loadFloors()
+      notifySuccess(`Floor ${action}d successfully.`)
+    } catch (e) {
+      notifyError(e.message)
+    }
+  }
+
+  // --------------------------------------------------
+  // CHECKLIST ITEM MANAGEMENT
+  // --------------------------------------------------
+
+  function resetItemForm() {
+    setItemForm({
+      name: '',
+      description: '',
+      sort_order: checkItems.length + 1,
+    })
+    setEditingItemId(null)
+  }
+
+  function editItem(item) {
+    setEditingItemId(item.id)
+    setItemForm({
+      name: item.name || '',
+      description: item.description || '',
+      sort_order: item.sort_order || 0,
+    })
+  }
+
+  async function saveItem(e) {
+    e.preventDefault()
+    setError('')
+    setSuccess('')
+
+    if (!selectedFloor) {
+      notifyError('Please select a floor first.')
+      return
+    }
+
+    try {
+      const body = {
+        floor_id: Number(selectedFloor),
+        name: itemForm.name,
+        description: itemForm.description,
+        sort_order: Number(itemForm.sort_order || 0),
+      }
+
+      await api(
+        `/wifi/check-items${editingItemId ? `/${editingItemId}` : ''}`,
+        {
+          method: editingItemId ? 'PUT' : 'POST',
+          body: JSON.stringify(body),
+        }
+      )
+
+      resetItemForm()
+      await loadCheckItems()
+      notifySuccess('Checklist item saved successfully.')
+    } catch (e) {
+      notifyError(e.message)
+    }
+  }
+
+  async function toggleItem(item) {
+    const action = item.is_active ? 'disable' : 'enable'
+
+    if (!window.confirm(`${action} checklist item "${item.name}"?`)) return
+
+    try {
+      await api(`/wifi/check-items/${item.id}/toggle`, {
+        method: 'PATCH',
+      })
+
+      await loadCheckItems()
+      notifySuccess(`Checklist item ${action}d successfully.`)
+    } catch (e) {
+      notifyError(e.message)
+    }
+  }
+
+  // --------------------------------------------------
+  // INTERNET SPEED MANAGEMENT
+  // --------------------------------------------------
+
+  function resetSpeedForm() {
+    setSpeedForm({
+      ...emptySpeedForm(),
+      floor: currentFloor?.name || '',
+    })
+
+    setEditingSpeedId(null)
+  }
+
+  function editSpeed(row) {
+    setEditingSpeedId(row.id)
+
+    setSpeedForm({
+      ...emptySpeedForm(),
+      ...row,
+      measured_at: formatDateTime(row.measured_at),
+    })
+
+    setTab('speed')
+  }
+
+  async function saveSpeed(e) {
+    e.preventDefault()
+    setError('')
+    setSuccess('')
+
+    try {
+      const body = {
+        ...speedForm,
+        floor: speedForm.floor,
+        download_mbps: Number(speedForm.download_mbps),
+        upload_mbps: Number(speedForm.upload_mbps),
+        ping_ms: Number(speedForm.ping_ms),
+        measured_at: localDateTime(speedForm.measured_at),
+      }
+
+      await api(
+        `/data/speed${editingSpeedId ? `/${editingSpeedId}` : ''}`,
+        {
+          method: editingSpeedId ? 'PUT' : 'POST',
+          body: JSON.stringify(body),
+        }
+      )
+
+      resetSpeedForm()
+      await loadSpeedRows()
+      notifySuccess('Internet speed record saved successfully.')
+    } catch (e) {
+      notifyError(e.message)
+    }
+  }
+
+  async function deleteSpeed(row) {
+    if (!window.confirm('Delete this speed record?')) return
+
+    try {
+      await api(`/data/speed/${row.id}`, {
+        method: 'DELETE',
+      })
+
+      await loadSpeedRows()
+      notifySuccess('Speed record deleted.')
+    } catch (e) {
+      notifyError(e.message)
+    }
+  }
+
+  // --------------------------------------------------
+  // DAILY CHECKLIST
+  // --------------------------------------------------
+
+  function updateDailyStatus(shiftKey, itemId, field, value) {
+    setDailyByShift(previous => ({
+      ...previous,
+      [shiftKey]: previous[shiftKey].map(item =>
+        String(item.check_item_id) === String(itemId)
+          ? { ...item, [field]: value }
+          : item
+      ),
+    }))
+  }
+
+  async function saveDailyChecks() {
+    if (!selectedFloor) {
+      notifyError('Please select a floor first.')
+      return
+    }
+
+    if (!shiftColumns.length) {
+      notifyError('Checklist is not available at this time.')
+      return
+    }
+
+    setError('')
+    setSuccess('')
+
+    try {
+      await Promise.all(
+        shiftColumns.map(shift => {
+          const checks = (dailyByShift[shift.key] || [])
+            .filter(item => item.is_active)
+            .map(item => ({
+              check_item_id: item.check_item_id,
+              status: item.status || null,
+              note: item.note || '',
+            }))
+
+          return api('/wifi/daily-checks', {
+            method: 'POST',
+            body: JSON.stringify({
+              floor_id: Number(selectedFloor),
+              check_date: date,
+              shift: shift.key,
+              inspector_name: user?.name || '',
+              checks,
+            }),
+          })
+        })
+      )
+
+      await loadDailyChecks()
+      notifySuccess('Daily checklist saved successfully.')
+    } catch (e) {
+      notifyError(e.message)
+    }
+  }
+
+  // --------------------------------------------------
+  // CHECKLIST HISTORY
+  // --------------------------------------------------
+
+  async function loadHistory() {
+    if (!selectedFloor) {
+      notifyError('Please select a floor first.')
+      return
+    }
+
+    setError('')
+
+    try {
+      const params = new URLSearchParams({
+        floor_id: selectedFloor,
+      })
+
+      if (historyFrom) params.set('from', historyFrom)
+      if (historyTo) params.set('to', historyTo)
+
+      const data = await api(
+        `/wifi/daily-checks/history?${params.toString()}`
+      )
+
+      setHistoryRows(
+        Array.isArray(data?.data) ? data.data : getArray(data)
+      )
+    } catch (e) {
+      notifyError(e.message)
+    }
+  }
+
+  // --------------------------------------------------
+  // REPORT / PRINT
+  // --------------------------------------------------
+
+  function printReport() {
+    window.print()
+  }
+
+  const dailySummary = useMemo(() => {
+    const all = shiftColumns.flatMap(
+      shift => dailyByShift[shift.key] || []
+    )
+
+    return {
+      good: all.filter(item => item.status === 'good').length,
+      bad: all.filter(item => item.status === 'bad').length,
+      unchecked: all.filter(item => !item.status).length,
+    }
+  }, [dailyByShift, shiftColumns])
+
+  return (
+    <div className="container-fluid mt-4 wifi-management">
+
+      {/* HEADER */}
+      <div className="d-flex flex-wrap justify-content-between align-items-center mb-3">
+        <div>
+          <h4 className="mb-1">WiFi Management</h4>
+          <div className="text-muted small">
+            Internet Speed Monitoring & Daily Checklist
+          </div>
+        </div>
+
+        <button
+          className="btn btn-outline-primary"
+          onClick={refresh}
+          disabled={loading}
+        >
+          {loading ? 'Loading...' : 'Refresh'}
+        </button>
+      </div>
+
+      {error && (
+        <div className="alert alert-danger alert-dismissible">
+          {error}
+          <button
+            className="btn-close"
+            onClick={() => setError('')}
+          />
+        </div>
+      )}
+
+      {success && (
+        <div className="alert alert-success alert-dismissible">
+          {success}
+          <button
+            className="btn-close"
+            onClick={() => setSuccess('')}
+          />
+        </div>
+      )}
+
+      {/* FLOOR SELECTOR */}
+      <div className="card mb-3">
+        <div className="card-body">
+          <div className="row align-items-end">
+            <div className="col-md-5">
+              <label className="form-label fw-semibold">
+                Select Floor
+              </label>
+
+              <select
+                className="form-select"
+                value={selectedFloor}
+                onChange={e => {
+                  setSelectedFloor(e.target.value)
+                  resetSpeedForm()
+                  resetItemForm()
+                }}
+              >
+                <option value="">All Floors</option>
+
+                {floors.map(floor => (
+                  <option key={floor.id} value={floor.id}>
+                    {floor.name}
+                    {!floor.is_active ? ' (Disabled)' : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="col-md-7 mt-3 mt-md-0">
+              <div className="small text-muted">
+                {currentFloor
+                  ? `Selected: ${currentFloor.name}`
+                  : 'Showing all floors'}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* NAVIGATION */}
+      <div className="d-flex flex-wrap gap-2 mb-3">
+        {[
+          ['dashboard', 'Dashboard'],
+          ['speed', 'Internet Speed'],
+          ['checklist', 'Daily Checklist'],
+          ['history', 'History'],
+          ['floors', 'Manage Floors'],
+          ['items', 'Manage Checklist'],
+        ].map(([key, label]) => (
+          <button
+            key={key}
+            className={`btn ${
+              tab === key ? 'btn-primary' : 'btn-outline-primary'
+            }`}
+            onClick={() => setTab(key)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {/* DASHBOARD */}
+      {tab === 'dashboard' && (
+        <>
+          <div className="row g-3 mb-3">
+            <div className="col-md-4">
+              <div className="card h-100">
+                <div className="card-body">
+                  <div className="text-muted">Active Floors</div>
+                  <h3>{activeFloors.length}</h3>
+                </div>
+              </div>
+            </div>
+
+            <div className="col-md-4">
+              <div className="card h-100">
+                <div className="card-body">
+                  <div className="text-muted">Speed Records</div>
+                  <h3>{speedRows.length}</h3>
+                </div>
+              </div>
+            </div>
+
+            <div className="col-md-4">
+              <div className="card h-100">
+                <div className="card-body">
+                  <div className="text-muted">Checklist Items</div>
+                  <h3>{checkItems.filter(i => i.is_active).length}</h3>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="card-header fw-semibold">
+              Latest Internet Speed by Floor
+            </div>
+
+            <div className="table-responsive">
+              <table className="table table-hover table-sm mb-0">
+                <thead>
+                  <tr>
+                    <th>Floor</th>
+                    <th>Download</th>
+                    <th>Upload</th>
+                    <th>Ping</th>
+                    <th>IP Address</th>
+                    <th>Router</th>
+                    <th>Last Measured</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {latestSpeedByFloor.map(({ floor, latest }) => (
+                    <tr key={floor.id}>
+                      <td>{floor.name}</td>
+                      <td>{latest ? `${latest.download_mbps} Mbps` : '-'}</td>
+                      <td>{latest ? `${latest.upload_mbps} Mbps` : '-'}</td>
+                      <td>{latest ? `${latest.ping_ms} ms` : '-'}</td>
+                      <td>{latest?.ip_address || '-'}</td>
+                      <td>{latest?.router_name || '-'}</td>
+                      <td>{latest?.measured_at || '-'}</td>
+                    </tr>
+                  ))}
+
+                  {!latestSpeedByFloor.length && (
+                    <tr>
+                      <td colSpan="7" className="text-center text-muted py-3">
+                        No active floors found.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* INTERNET SPEED */}
+      {tab === 'speed' && (
+        <>
+          <div className="card mb-3">
+            <div className="card-header fw-semibold">
+              {editingSpeedId ? 'Edit Speed Record' : 'Internet Speed Measurement'}
+            </div>
+
+            <div className="card-body">
+              <form onSubmit={saveSpeed}>
+                <div className="row g-3">
+
+                  <div className="col-md-4">
+                    <label className="form-label">Floor</label>
+
+                    <select
+                      className="form-select"
+                      required
+                      value={speedForm.floor}
+                      onChange={e =>
+                        setSpeedForm({
+                          ...speedForm,
+                          floor: e.target.value,
+                        })
+                      }
+                    >
+                      <option value="">Select Floor</option>
+
+                      {activeFloors.map(floor => (
+                        <option key={floor.id} value={floor.name}>
+                          {floor.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {[
+                    ['download_mbps', 'Download Mbps', 'number'],
+                    ['upload_mbps', 'Upload Mbps', 'number'],
+                    ['ping_ms', 'Ping ms', 'number'],
+                    ['subnet_mask', 'Subnet Mask', 'text'],
+                    ['ip_address', 'IP Address', 'text'],
+                    ['gateway', 'Gateway', 'text'],
+                    ['dns_server', 'DNS Server', 'text'],
+                    ['router_name', 'Router / Access Point', 'text'],
+                    ['measured_at', 'Measurement Date & Time', 'datetime-local'],
+                  ].map(([name, label, type]) => (
+                    <div className="col-md-4" key={name}>
+                      <label className="form-label">{label}</label>
+
+                      <input
+                        className="form-control"
+                        type={type}
+                        step={type === 'number' ? '0.01' : undefined}
+                        min={type === 'number' ? '0' : undefined}
+                        required={[
+                          'download_mbps',
+                          'upload_mbps',
+                          'ping_ms',
+                          'measured_at',
+                        ].includes(name)}
+                        value={speedForm[name] ?? ''}
+                        onChange={e =>
+                          setSpeedForm({
+                            ...speedForm,
+                            [name]: e.target.value,
+                          })
+                        }
+                      />
+                    </div>
+                  ))}
+
+                  <div className="col-12">
+                    <label className="form-label">Note</label>
+                    <textarea
+                      className="form-control"
+                      rows="2"
+                      value={speedForm.note}
+                      onChange={e =>
+                        setSpeedForm({
+                          ...speedForm,
+                          note: e.target.value,
+                        })
+                      }
+                    />
+                  </div>
+
+                  <div className="col-12">
+                    <button className="btn btn-primary me-2">
+                      {editingSpeedId ? 'Update Record' : 'Save Record'}
+                    </button>
+
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={resetSpeedForm}
+                    >
+                      Clear
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="card-header fw-semibold">
+              Speed History
+            </div>
+
+            <div className="table-responsive">
+              <table className="table table-hover table-sm mb-0">
+                <thead>
+                  <tr>
+                    <th>Floor</th>
+                    <th>Download</th>
+                    <th>Upload</th>
+                    <th>Ping</th>
+                    <th>Subnet Mask</th>
+                    <th>IP Address</th>
+                    <th>Gateway</th>
+                    <th>DNS</th>
+                    <th>Router</th>
+                    <th>Date</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {visibleSpeedRows.map(row => (
+                    <tr key={row.id}>
+                      <td>{row.floor}</td>
+                      <td>{row.download_mbps} Mbps</td>
+                      <td>{row.upload_mbps} Mbps</td>
+                      <td>{row.ping_ms} ms</td>
+                      <td>{row.subnet_mask || '-'}</td>
+                      <td>{row.ip_address || '-'}</td>
+                      <td>{row.gateway || '-'}</td>
+                      <td>{row.dns_server || '-'}</td>
+                      <td>{row.router_name || '-'}</td>
+                      <td>{row.measured_at}</td>
+                      <td className="text-nowrap">
+                        <button
+                          className="btn btn-sm btn-outline-primary me-1"
+                          onClick={() => editSpeed(row)}
+                        >
+                          Edit
+                        </button>
+
+                        <button
+                          className="btn btn-sm btn-outline-danger"
+                          onClick={() => deleteSpeed(row)}
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+
+                  {!visibleSpeedRows.length && (
+                    <tr>
+                      <td colSpan="11" className="text-center text-muted py-3">
+                        No speed records found.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* DAILY CHECKLIST */}
+      {tab === 'checklist' && (
+        <>
+          <div className="card mb-3">
+            <div className="card-body">
+              <div className="row g-3 align-items-end">
+                <div className="col-md-4">
+                  <label className="form-label">Checklist Date</label>
+                  <input
+                    type="date"
+                    className="form-control"
+                    value={date}
+                    onChange={e => setDate(e.target.value)}
+                  />
+                </div>
+
+                <div className="col-md-8">
+                  <div className="small text-muted">
+                    Timezone: Cambodia (Asia/Phnom_Penh)
+                  </div>
+
+                  <div className="small text-muted">
+                    {shiftColumns.length
+                      ? `Visible shifts: ${shiftColumns.map(s => s.en).join(', ')}`
+                      : 'Checklist columns will appear from 08:00 AM.'}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="row g-3 mb-3">
+            <div className="col-md-4">
+              <div className="card">
+                <div className="card-body">
+                  <div className="text-muted">Good</div>
+                  <h4 className="text-success">{dailySummary.good}</h4>
+                </div>
+              </div>
+            </div>
+
+            <div className="col-md-4">
+              <div className="card">
+                <div className="card-body">
+                  <div className="text-muted">Not Good</div>
+                  <h4 className="text-danger">{dailySummary.bad}</h4>
+                </div>
+              </div>
+            </div>
+
+            <div className="col-md-4">
+              <div className="card">
+                <div className="card-body">
+                  <div className="text-muted">Not Checked</div>
+                  <h4>{dailySummary.unchecked}</h4>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="card-header fw-semibold">
+              Daily WiFi Checklist — {currentFloor?.name || 'Select Floor'}
+            </div>
+
+            <div className="table-responsive">
+              <table className="table table-bordered table-sm align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th style={{ minWidth: 220 }}>Checklist Item</th>
+
+                    {shiftColumns.map(shift => (
+                      <th key={shift.key} style={{ minWidth: 220 }}>
+                        {shift.label} ({shift.en})
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {checkItems.map(item => (
+                    <tr key={item.id}>
+                      <td>
+                        <div className="fw-semibold">{item.name}</div>
+                        {item.description && (
+                          <div className="small text-muted">
+                            {item.description}
+                          </div>
+                        )}
+
+                        {!item.is_active && (
+                          <span className="badge bg-secondary">
+                            Disabled
+                          </span>
+                        )}
+                      </td>
+
+                      {shiftColumns.map(shift => {
+                        const saved = dailyByShift[shift.key]?.find(
+                          row =>
+                            String(row.check_item_id) === String(item.id)
+                        )
+
+                        return (
+                          <td key={shift.key}>
+                            <select
+                              className="form-select form-select-sm mb-2"
+                              disabled={!item.is_active}
+                              value={saved?.status || ''}
+                              onChange={e =>
+                                updateDailyStatus(
+                                  shift.key,
+                                  item.id,
+                                  'status',
+                                  e.target.value || null
+                                )
+                              }
+                            >
+                              <option value="">Not Checked</option>
+                              <option value="good">✓ Good</option>
+                              <option value="bad">✕ Not Good</option>
+                            </select>
+
+                            <input
+                              className="form-control form-control-sm"
+                              placeholder="Note / Issue"
+                              disabled={!item.is_active}
+                              value={saved?.note || ''}
+                              onChange={e =>
+                                updateDailyStatus(
+                                  shift.key,
+                                  item.id,
+                                  'note',
+                                  e.target.value
+                                )
+                              }
+                            />
+
+                            {saved?.inspector_name && (
+                              <div className="small text-muted mt-1">
+                                {saved.inspector_name}
+                              </div>
+                            )}
+                          </td>
+                        )
+                      })}
+                    </tr>
+                  ))}
+
+                  {!selectedFloor && (
+                    <tr>
+                      <td
+                        colSpan={shiftColumns.length + 1}
+                        className="text-center text-muted py-3"
+                      >
+                        Please select a floor first.
+                      </td>
+                    </tr>
+                  )}
+
+                  {selectedFloor && !checkItems.length && (
+                    <tr>
+                      <td
+                        colSpan={shiftColumns.length + 1}
+                        className="text-center text-muted py-3"
+                      >
+                        No checklist items. Add items in Manage Checklist.
+                      </td>
+                    </tr>
+                  )}
+
+                  {selectedFloor && !shiftColumns.length && (
+                    <tr>
+                      <td
+                        colSpan="1"
+                        className="text-center text-muted py-3"
+                      >
+                        Checklist columns are not available yet.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <span className="small text-muted">
+                Inspector: {user?.name || '-'}
+              </span>
+
+              <button
+                className="btn btn-primary"
+                onClick={saveDailyChecks}
+                disabled={
+                  !selectedFloor ||
+                  !checkItems.some(i => i.is_active) ||
+                  !shiftColumns.length
+                }
+              >
+                Save Daily Checklist
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* HISTORY */}
+      {tab === 'history' && (
+        <>
+          <div className="card mb-3">
+            <div className="card-header fw-semibold">
+              Daily Checklist History
+            </div>
+
+            <div className="card-body">
+              <div className="row g-3 align-items-end">
+                <div className="col-md-4">
+                  <label className="form-label">From Date</label>
+                  <input
+                    type="date"
+                    className="form-control"
+                    value={historyFrom}
+                    onChange={e => setHistoryFrom(e.target.value)}
+                  />
+                </div>
+
+                <div className="col-md-4">
+                  <label className="form-label">To Date</label>
+                  <input
+                    type="date"
+                    className="form-control"
+                    value={historyTo}
+                    onChange={e => setHistoryTo(e.target.value)}
+                  />
+                </div>
+
+                <div className="col-md-4">
+                  <button
+                    className="btn btn-primary me-2"
+                    onClick={loadHistory}
+                    disabled={!selectedFloor}
+                  >
+                    Search History
+                  </button>
+
+                  <button
+                    className="btn btn-outline-secondary"
+                    onClick={printReport}
+                  >
+                    Print
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="card-header fw-semibold">
+              Checklist Records
+            </div>
+
+            <div className="table-responsive">
+              <table className="table table-hover table-sm mb-0">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Floor</th>
+                    <th>Checklist Item</th>
+                    <th>Shift</th>
+                    <th>Status</th>
+                    <th>Note</th>
+                    <th>Inspector</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {historyRows.map(row => (
+                    <tr key={row.id}>
+                      <td>{row.check_date}</td>
+                      <td>{row.floor_name}</td>
+                      <td>{row.item_name}</td>
+                      <td>
+                        {SHIFTS.find(s => s.key === row.shift)?.label || row.shift}
+                      </td>
+                      <td>
+                        {row.status === 'good' ? (
+                          <span className="badge bg-success">Good</span>
+                        ) : row.status === 'bad' ? (
+                          <span className="badge bg-danger">Not Good</span>
+                        ) : (
+                          <span className="badge bg-secondary">Not Checked</span>
+                        )}
+                      </td>
+                      <td>{row.note || '-'}</td>
+                      <td>{row.inspector_name || '-'}</td>
+                    </tr>
+                  ))}
+
+                  {!historyRows.length && (
+                    <tr>
+                      <td colSpan="7" className="text-center text-muted py-3">
+                        No history found.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="alert alert-info mt-3">
+            Word (.docx) export will be connected after adding the backend report endpoint.
+          </div>
+        </>
+      )}
+
+      {/* FLOOR MANAGEMENT */}
+      {tab === 'floors' && (
+        <>
+          <div className="card mb-3">
+            <div className="card-header fw-semibold">
+              {editingFloorId ? 'Edit Floor' : 'Add New Floor'}
+            </div>
+
+            <div className="card-body">
+              <form onSubmit={saveFloor}>
+                <div className="row g-2 align-items-end">
+                  <div className="col-md-6">
+                    <label className="form-label">Floor Name</label>
+                    <input
+                      className="form-control"
+                      required
+                      maxLength="100"
+                      placeholder="Example: Floor 1"
+                      value={floorForm.name}
+                      onChange={e =>
+                        setFloorForm({ name: e.target.value })
+                      }
+                    />
+                  </div>
+
+                  <div className="col-md-6">
+                    <button className="btn btn-primary me-2">
+                      {editingFloorId ? 'Update Floor' : 'Add Floor'}
+                    </button>
+
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={resetFloorForm}
+                    >
+                      Clear
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="card-header fw-semibold">
+              Floor List
+            </div>
+
+            <div className="table-responsive">
+              <table className="table table-hover mb-0">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Floor Name</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {floors.map((floor, index) => (
+                    <tr key={floor.id}>
+                      <td>{index + 1}</td>
+                      <td>{floor.name}</td>
+                      <td>
+                        {floor.is_active ? (
+                          <span className="badge bg-success">Active</span>
+                        ) : (
+                          <span className="badge bg-secondary">Disabled</span>
+                        )}
+                      </td>
+                      <td className="text-nowrap">
+                        <button
+                          className="btn btn-sm btn-outline-primary me-1"
+                          onClick={() => editFloor(floor)}
+                        >
+                          Edit
+                        </button>
+
+                        <button
+                          className={`btn btn-sm ${
+                            floor.is_active
+                              ? 'btn-outline-danger'
+                              : 'btn-outline-success'
+                          }`}
+                          onClick={() => toggleFloor(floor)}
+                        >
+                          {floor.is_active ? 'Disable' : 'Enable'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+
+                  {!floors.length && (
+                    <tr>
+                      <td colSpan="4" className="text-center text-muted py-3">
+                        No floors found.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* CHECKLIST ITEM MANAGEMENT */}
+      {tab === 'items' && (
+        <>
+          <div className="card mb-3">
+            <div className="card-header fw-semibold">
+              {editingItemId ? 'Edit Checklist Item' : 'Add Checklist Item'}
+            </div>
+
+            <div className="card-body">
+              {!selectedFloor && (
+                <div className="alert alert-warning">
+                  Please select a floor first.
+                </div>
+              )}
+
+              <form onSubmit={saveItem}>
+                <div className="row g-3">
+                  <div className="col-md-5">
+                    <label className="form-label">Item Name</label>
+                    <input
+                      className="form-control"
+                      required
+                      maxLength="150"
+                      value={itemForm.name}
+                      onChange={e =>
+                        setItemForm({
+                          ...itemForm,
+                          name: e.target.value,
+                        })
+                      }
+                    />
+                  </div>
+
+                  <div className="col-md-5">
+                    <label className="form-label">Description</label>
+                    <input
+                      className="form-control"
+                      value={itemForm.description}
+                      onChange={e =>
+                        setItemForm({
+                          ...itemForm,
+                          description: e.target.value,
+                        })
+                      }
+                    />
+                  </div>
+
+                  <div className="col-md-2">
+                    <label className="form-label">Order</label>
+                    <input
+                      className="form-control"
+                      type="number"
+                      min="0"
+                      value={itemForm.sort_order}
+                      onChange={e =>
+                        setItemForm({
+                          ...itemForm,
+                          sort_order: e.target.value,
+                        })
+                      }
+                    />
+                  </div>
+
+                  <div className="col-12">
+                    <button
+                      className="btn btn-primary me-2"
+                      disabled={!selectedFloor}
+                    >
+                      {editingItemId ? 'Update Item' : 'Add Item'}
+                    </button>
+
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={resetItemForm}
+                    >
+                      Clear
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="card-header fw-semibold">
+              Checklist Items — {currentFloor?.name || 'Select Floor'}
+            </div>
+
+            <div className="table-responsive">
+              <table className="table table-hover mb-0">
+                <thead>
+                  <tr>
+                    <th>Order</th>
+                    <th>Item</th>
+                    <th>Description</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {checkItems.map(item => (
+                    <tr key={item.id}>
+                      <td>{item.sort_order}</td>
+                      <td>{item.name}</td>
+                      <td>{item.description || '-'}</td>
+                      <td>
+                        {item.is_active ? (
+                          <span className="badge bg-success">Active</span>
+                        ) : (
+                          <span className="badge bg-secondary">Disabled</span>
+                        )}
+                      </td>
+                      <td className="text-nowrap">
+                        <button
+                          className="btn btn-sm btn-outline-primary me-1"
+                          onClick={() => editItem(item)}
+                        >
+                          Edit
+                        </button>
+
+                        <button
+                          className={`btn btn-sm ${
+                            item.is_active
+                              ? 'btn-outline-danger'
+                              : 'btn-outline-success'
+                          }`}
+                          onClick={() => toggleItem(item)}
+                        >
+                          {item.is_active ? 'Disable' : 'Enable'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+
+                  {!selectedFloor && (
+                    <tr>
+                      <td colSpan="5" className="text-center text-muted py-3">
+                        Please select a floor first.
+                      </td>
+                    </tr>
+                  )}
+
+                  {selectedFloor && !checkItems.length && (
+                    <tr>
+                      <td colSpan="5" className="text-center text-muted py-3">
+                        No checklist items found.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
+
+    </div>
+  )
+}
