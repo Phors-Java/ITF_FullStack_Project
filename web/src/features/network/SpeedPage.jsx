@@ -2,117 +2,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../../shared/api/client'
 import './SpeedPage.css'
+import { tr } from '../../shared/i18n'
 
 const SHIFTS = [
   { key: 'morning', label: 'ព្រឹក', en: 'Morning' },
   { key: 'afternoon', label: 'រសៀល', en: 'Afternoon' },
   { key: 'evening', label: 'ល្ងាច', en: 'Evening' },
 ]
-
-const translations = {
-  en: {},
-  km: {
-    'WiFi Management': 'ការគ្រប់គ្រង WiFi',
-    'Internet Speed Monitoring & Daily Checklist': 'តាមដានល្បឿនអ៊ីនធឺណិត និងតារាងត្រួតពិនិត្យប្រចាំថ្ងៃ',
-    'Refresh': 'ផ្ទុកឡើងវិញ',
-    'Loading...': 'កំពុងផ្ទុក...',
-    'Select Floor': 'ជ្រើសរើសជាន់',
-    'All Floors': 'គ្រប់ជាន់',
-    'Showing all floors': 'បង្ហាញគ្រប់ជាន់',
-    'Selected:': 'ជាន់ដែលបានជ្រើសរើស៖',
-    'Dashboard': 'ផ្ទាំងគ្រប់គ្រង',
-    'Internet Speed': 'ល្បឿនអ៊ីនធឺណិត',
-    'Daily Checklist': 'តារាងត្រួតពិនិត្យប្រចាំថ្ងៃ',
-    'History': 'ប្រវត្តិ',
-    'Manage Floors': 'គ្រប់គ្រងជាន់',
-    'Manage Checklist': 'គ្រប់គ្រងបញ្ជីត្រួតពិនិត្យ',
-    'Active Floors': 'ជាន់ដែលកំពុងប្រើប្រាស់',
-    'Speed Records': 'កំណត់ត្រាល្បឿន',
-    'Checklist Items': 'មុខតំណែងត្រួតពិនិត្យ',
-    'Latest Internet Speed by Floor': 'ល្បឿនអ៊ីនធឺណិតចុងក្រោយតាមជាន់',
-    'Floor': 'ជាន់',
-    'Download': 'ល្បឿនទាញយក',
-    'Upload': 'ល្បឿនបញ្ជូនឡើង',
-    'Ping': 'ពេលឆ្លើយតប',
-    'IP Address': 'អាសយដ្ឋាន IP',
-    'Router': 'Router',
-    'Last Measured': 'វាស់វែងចុងក្រោយ',
-    'No active floors found.': 'មិនមានជាន់កំពុងប្រើប្រាស់ទេ។',
-    'No speed records found.': 'មិនមានកំណត់ត្រាល្បឿនទេ។',
-    'Internet Speed Measurement': 'ការវាស់ល្បឿនអ៊ីនធឺណិត',
-    'Edit Speed Record': 'កែប្រែកំណត់ត្រាល្បឿន',
-    'Download Mbps': 'ល្បឿនទាញយក Mbps',
-    'Upload Mbps': 'ល្បឿនបញ្ជូនឡើង Mbps',
-    'Ping ms': 'ពេលឆ្លើយតប ms',
-    'Subnet Mask': 'Subnet Mask',
-    'Gateway': 'Gateway',
-    'DNS Server': 'DNS Server',
-    'Router / Access Point': 'Router / Access Point',
-    'Measurement Date & Time': 'កាលបរិច្ឆេទ និងម៉ោងវាស់វែង',
-    'Note': 'កំណត់ចំណាំ',
-    'Note / Issue': 'កំណត់ចំណាំ / បញ្ហា',
-    'Save Record': 'រក្សាទុកកំណត់ត្រា',
-    'Update Record': 'កែប្រែកំណត់ត្រា',
-    'Clear': 'សម្អាត',
-    'Speed History': 'ប្រវត្តិល្បឿនអ៊ីនធឺណិត',
-    'Edit': 'កែប្រែ',
-    'Delete': 'លុប',
-    'Action': 'សកម្មភាព',
-    'Date': 'កាលបរិច្ឆេទ',
-    'Checklist Date': 'កាលបរិច្ឆេទត្រួតពិនិត្យ',
-    'Timezone: Cambodia (Asia/Phnom_Penh)': 'តំបន់ម៉ោង៖ កម្ពុជា (Asia/Phnom_Penh)',
-    'Visible shifts:': 'វេនដែលបង្ហាញ៖',
-    'Checklist columns will appear from 08:00 AM.': 'ជួរឈរត្រួតពិនិត្យនឹងបង្ហាញចាប់ពីម៉ោង ០៨:០០ ព្រឹក។',
-    'Good': 'ល្អ',
-    'Not Good': 'មិនល្អ',
-    'Not Checked': 'មិនទាន់ត្រួតពិនិត្យ',
-    'Daily WiFi Checklist': 'តារាងត្រួតពិនិត្យ WiFi ប្រចាំថ្ងៃ',
-    'Checklist Item': 'មុខតំណែងត្រួតពិនិត្យ',
-    'Disabled': 'បានបិទ',
-    'Note / Issue': 'កំណត់ចំណាំ / បញ្ហា',
-    'Please select a floor first.': 'សូមជ្រើសរើសជាន់ជាមុនសិន។',
-    'No checklist items. Add items in Manage Checklist.': 'មិនមានមុខតំណែងត្រួតពិនិត្យទេ។ សូមបន្ថែមក្នុងគ្រប់គ្រងបញ្ជីត្រួតពិនិត្យ។',
-    'Checklist columns are not available yet.': 'ជួរឈរត្រួតពិនិត្យមិនទាន់អាចប្រើបានទេ។',
-    'Inspector:': 'អ្នកត្រួតពិនិត្យ៖',
-    'Save Daily Checklist': 'រក្សាទុកការត្រួតពិនិត្យប្រចាំថ្ងៃ',
-    'Daily Checklist History': 'ប្រវត្តិត្រួតពិនិត្យប្រចាំថ្ងៃ',
-    'From Date': 'ចាប់ពីថ្ងៃ',
-    'To Date': 'ដល់ថ្ងៃ',
-    'Search History': 'ស្វែងរកប្រវត្តិ',
-    'Print': 'បោះពុម្ព',
-    'Checklist Records': 'កំណត់ត្រាត្រួតពិនិត្យ',
-    'Shift': 'វេន',
-    'Status': 'ស្ថានភាព',
-    'Inspector': 'អ្នកត្រួតពិនិត្យ',
-    'No history found.': 'មិនមានប្រវត្តិទេ។',
-    'Word (.docx) export will be connected after adding the backend report endpoint.': 'មុខងារនាំចេញ Word (.docx) នឹងត្រូវភ្ជាប់នៅពេលបន្ថែម Backend Report Endpoint។',
-    'Add New Floor': 'បន្ថែមជាន់ថ្មី',
-    'Edit Floor': 'កែប្រែជាន់',
-    'Floor Name': 'ឈ្មោះជាន់',
-    'Example: Floor 1': 'ឧទាហរណ៍៖ ជាន់ទី ១',
-    'Update Floor': 'កែប្រែជាន់',
-    'Add Floor': 'បន្ថែមជាន់',
-    'Floor List': 'បញ្ជីជាន់',
-    'Active': 'កំពុងប្រើប្រាស់',
-    'Enable': 'បើកប្រើ',
-    'Disable': 'បិទប្រើ',
-    'Add Checklist Item': 'បន្ថែមមុខតំណែងត្រួតពិនិត្យ',
-    'Edit Checklist Item': 'កែប្រែមុខតំណែងត្រួតពិនិត្យ',
-    'Item Name': 'ឈ្មោះមុខតំណែង',
-    'Description': 'ការពិពណ៌នា',
-    'Order': 'លំដាប់',
-    'Update Item': 'កែប្រែមុខតំណែង',
-    'Add Item': 'បន្ថែមមុខតំណែង',
-    'Item': 'មុខតំណែង',
-    'No checklist items found.': 'មិនមានមុខតំណែងត្រួតពិនិត្យទេ។',
-    'Floor saved successfully.': 'រក្សាទុកជាន់បានជោគជ័យ។',
-    'Checklist item saved successfully.': 'រក្សាទុកមុខតំណែងត្រួតពិនិត្យបានជោគជ័យ។',
-    'Internet speed record saved successfully.': 'រក្សាទុកកំណត់ត្រាល្បឿនអ៊ីនធឺណិតបានជោគជ័យ។',
-    'Daily checklist saved successfully.': 'រក្សាទុកការត្រួតពិនិត្យប្រចាំថ្ងៃបានជោគជ័យ។',
-    'Speed record deleted.': 'លុបកំណត់ត្រាល្បឿនបានជោគជ័យ។',
-    'Checklist is not available at this time.': 'មិនអាចប្រើប្រាស់តារាងត្រួតពិនិត្យនៅពេលនេះបានទេ។',
-  },
-}
 
 const todayStr = () =>
   new Date().toLocaleDateString('en-CA', {
@@ -163,17 +59,8 @@ function localDateTime(value) {
 }
 
 export default function SpeedPage({ user }) {
-  // WiFi-only language setting. English is the default.
-  const [wifiLang, setWifiLang] = useState(
-    () => localStorage.getItem('wifi_lang') || 'en'
-  )
-
-  const t = text => translations[wifiLang]?.[text] || text
-
-  function changeWifiLanguage(language) {
-    localStorage.setItem('wifi_lang', language)
-    setWifiLang(language)
-  }
+  // Use the MSM global language system.
+  const t = tr
 
   const [floors, setFloors] = useState([])
   const [selectedFloor, setSelectedFloor] = useState('')
@@ -399,9 +286,12 @@ export default function SpeedPage({ user }) {
   }
 
   async function toggleFloor(floor) {
-    const action = floor.is_active ? 'disable' : 'enable'
+    const isActive = Boolean(floor.is_active)
+    const confirmMessage = isActive
+      ? 'Disable this floor?'
+      : 'Enable this floor?'
 
-    if (!window.confirm(`${action} floor "${floor.name}"?`)) return
+    if (!window.confirm(t(confirmMessage))) return
 
     try {
       await api(`/wifi/floors/${floor.id}/toggle`, {
@@ -409,7 +299,12 @@ export default function SpeedPage({ user }) {
       })
 
       await loadFloors()
-      notifySuccess(`Floor ${action}d successfully.`)
+
+      notifySuccess(
+        isActive
+          ? 'Floor disabled successfully.'
+          : 'Floor enabled successfully.'
+      )
     } catch (e) {
       notifyError(e.message)
     }
@@ -468,9 +363,12 @@ export default function SpeedPage({ user }) {
   }
 
   async function toggleItem(item) {
-    const action = item.is_active ? 'disable' : 'enable'
+    const isActive = Boolean(item.is_active)
+    const confirmMessage = isActive
+      ? 'Disable this checklist item?'
+      : 'Enable this checklist item?'
 
-    if (!window.confirm(`${action} checklist item "${item.name}"?`)) return
+    if (!window.confirm(t(confirmMessage))) return
 
     try {
       await api(`/wifi/check-items/${item.id}/toggle`, {
@@ -478,7 +376,12 @@ export default function SpeedPage({ user }) {
       })
 
       await loadCheckItems()
-      notifySuccess(`Checklist item ${action}d successfully.`)
+
+      notifySuccess(
+        isActive
+          ? 'Checklist item disabled successfully.'
+          : 'Checklist item enabled successfully.'
+      )
     } catch (e) {
       notifyError(e.message)
     }
@@ -537,7 +440,7 @@ export default function SpeedPage({ user }) {
   }
 
   async function deleteSpeed(row) {
-    if (!window.confirm('Delete this speed record?')) return
+    if (!window.confirm(t('Delete this speed record?'))) return
 
     try {
       await api(`/data/speed/${row.id}`, {
@@ -667,24 +570,6 @@ export default function SpeedPage({ user }) {
         </div>
 
         <div className="d-flex flex-wrap align-items-center gap-2 mt-3 mt-md-0">
-          <div className="btn-group" role="group" aria-label="Language">
-            <button
-              type="button"
-              className={`btn btn-sm ${wifiLang === 'en' ? 'btn-primary' : 'btn-outline-primary'}`}
-              onClick={() => changeWifiLanguage('en')}
-            >
-              English
-            </button>
-
-            <button
-              type="button"
-              className={`btn btn-sm ${wifiLang === 'km' ? 'btn-primary' : 'btn-outline-primary'}`}
-              onClick={() => changeWifiLanguage('km')}
-            >
-              ខ្មែរ
-            </button>
-          </div>
-
           <button
             className="btn btn-outline-primary"
             onClick={refresh}
