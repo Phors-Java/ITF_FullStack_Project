@@ -1,0 +1,349 @@
+/* =========================================
+   WiFi Management - Modern UI
+   Scoped only to .wifi-management
+========================================= */
+
+.wifi-management {
+  --wifi-primary: #2563eb;
+  --wifi-primary-dark: #1d4ed8;
+  --wifi-bg: #f5f7fb;
+  --wifi-card: #ffffff;
+  --wifi-text: #172033;
+  --wifi-muted: #64748b;
+  --wifi-border: #e7ebf2;
+  --wifi-radius: 16px;
+
+  color: var(--wifi-text);
+  padding-bottom: 32px;
+}
+
+.wifi-management .card {
+  border: 1px solid var(--wifi-border);
+  border-radius: var(--wifi-radius);
+  background: var(--wifi-card);
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.035);
+  overflow: hidden;
+}
+
+.wifi-management .card-header {
+  background: #fff;
+  border-bottom: 1px solid var(--wifi-border);
+  padding: 17px 20px;
+  color: var(--wifi-text);
+}
+
+.wifi-management .card-body {
+  padding: 20px;
+}
+
+.wifi-management .card-footer {
+  background: #fbfcfe;
+  border-top: 1px solid var(--wifi-border);
+  padding: 16px 20px;
+}
+
+.wifi-management h3,
+.wifi-management h4 {
+  color: var(--wifi-text);
+  font-weight: 700;
+  letter-spacing: -0.4px;
+}
+
+.wifi-management .text-muted {
+  color: var(--wifi-muted) !important;
+}
+
+/* Header */
+.wifi-management .wifi-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.wifi-management .wifi-page-title {
+  font-size: 25px;
+  font-weight: 750;
+  letter-spacing: -0.7px;
+  margin: 0 0 5px;
+}
+
+.wifi-management .wifi-page-subtitle {
+  color: var(--wifi-muted);
+  font-size: 13px;
+}
+
+/* Dashboard cards */
+.wifi-management .wifi-stat-card {
+  position: relative;
+  min-height: 125px;
+  padding: 20px;
+  border: 1px solid var(--wifi-border);
+  border-radius: var(--wifi-radius);
+  background: #fff;
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.035);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.wifi-management .wifi-stat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 9px 24px rgba(15, 23, 42, 0.075);
+}
+
+.wifi-management .wifi-stat-label {
+  color: var(--wifi-muted);
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.wifi-management .wifi-stat-value {
+  font-size: 29px;
+  font-weight: 750;
+  line-height: 1.2;
+  color: var(--wifi-text);
+}
+
+.wifi-management .wifi-stat-caption {
+  margin-top: 7px;
+  color: var(--wifi-muted);
+  font-size: 12px;
+}
+
+/* Floor selector */
+.wifi-management .wifi-floor-panel {
+  padding: 18px 20px;
+  border: 1px solid var(--wifi-border);
+  border-radius: var(--wifi-radius);
+  background: #fff;
+  margin-bottom: 20px;
+}
+
+.wifi-management .form-label {
+  color: #344054;
+  font-size: 13px;
+  font-weight: 650;
+  margin-bottom: 7px;
+}
+
+.wifi-management .form-control,
+.wifi-management .form-select {
+  min-height: 42px;
+  border: 1px solid #dce2eb;
+  border-radius: 9px;
+  font-size: 13px;
+  color: var(--wifi-text);
+  background-color: #fff;
+}
+
+.wifi-management textarea.form-control {
+  min-height: auto;
+}
+
+.wifi-management .form-control:focus,
+.wifi-management .form-select:focus {
+  border-color: #80aaff;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.10);
+}
+
+/* Navigation */
+.wifi-management .wifi-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 7px;
+  margin-bottom: 22px;
+  border: 1px solid var(--wifi-border);
+  border-radius: 13px;
+  background: #fff;
+}
+
+.wifi-management .wifi-navigation .btn {
+  border: 0;
+  border-radius: 9px;
+  padding: 10px 15px;
+  color: #64748b;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 650;
+  transition: all .2s ease;
+}
+
+.wifi-management .wifi-navigation .btn:hover {
+  color: var(--wifi-primary);
+  background: #eff6ff;
+}
+
+.wifi-management .wifi-navigation .btn-primary {
+  color: #fff;
+  background: var(--wifi-primary);
+  box-shadow: 0 3px 9px rgba(37, 99, 235, 0.2);
+}
+
+/* Buttons */
+.wifi-management .btn {
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 9px 14px;
+  transition: all .2s ease;
+}
+
+.wifi-management .btn-primary {
+  background: var(--wifi-primary);
+  border-color: var(--wifi-primary);
+}
+
+.wifi-management .btn-primary:hover {
+  background: var(--wifi-primary-dark);
+  border-color: var(--wifi-primary-dark);
+}
+
+.wifi-management .btn-outline-primary {
+  color: var(--wifi-primary);
+  border-color: #c7d8ff;
+}
+
+.wifi-management .btn-outline-primary:hover {
+  color: #fff;
+  background: var(--wifi-primary);
+  border-color: var(--wifi-primary);
+}
+
+/* Tables */
+.wifi-management .table-responsive {
+  border-radius: 0 0 var(--wifi-radius) var(--wifi-radius);
+}
+
+.wifi-management .table {
+  margin-bottom: 0;
+  font-size: 13px;
+  vertical-align: middle;
+}
+
+.wifi-management .table thead th {
+  padding: 13px 14px;
+  color: #526078;
+  background: #f8fafc;
+  border-bottom: 1px solid var(--wifi-border);
+  font-size: 11px;
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: .45px;
+  white-space: nowrap;
+}
+
+.wifi-management .table tbody td {
+  padding: 13px 14px;
+  color: #344054;
+  border-color: #edf0f5;
+}
+
+.wifi-management .table-hover tbody tr:hover {
+  background: #f8faff;
+}
+
+/* Status badges */
+.wifi-management .badge {
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.wifi-management .bg-success {
+  background: #dcfce7 !important;
+  color: #15803d !important;
+}
+
+.wifi-management .bg-danger {
+  background: #fee2e2 !important;
+  color: #b91c1c !important;
+}
+
+.wifi-management .bg-secondary {
+  background: #eef2f7 !important;
+  color: #475569 !important;
+}
+
+/* Alerts */
+.wifi-management .alert {
+  border: 1px solid transparent;
+  border-radius: 11px;
+  font-size: 13px;
+  padding: 13px 16px;
+}
+
+.wifi-management .alert-danger {
+  color: #b42318;
+  background: #fef3f2;
+  border-color: #fecdca;
+}
+
+.wifi-management .alert-success {
+  color: #15803d;
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+
+.wifi-management .alert-warning {
+  color: #92400e;
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+
+.wifi-management .alert-info {
+  color: #1d4ed8;
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+
+/* Print */
+@media print {
+  .wifi-management .wifi-page-header button,
+  .wifi-management .wifi-navigation,
+  .wifi-management .wifi-floor-panel,
+  .wifi-management button {
+    display: none !important;
+  }
+
+  .wifi-management .card {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+  .wifi-management {
+    padding: 0;
+  }
+}
+
+/* Mobile */
+@media (max-width: 768px) {
+  .wifi-management {
+    margin-top: 16px !important;
+  }
+
+  .wifi-management .wifi-page-title {
+    font-size: 21px;
+  }
+
+  .wifi-management .card-body {
+    padding: 15px;
+  }
+
+  .wifi-management .wifi-stat-value {
+    font-size: 25px;
+  }
+
+  .wifi-management .wifi-navigation {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wifi-management .wifi-navigation .btn {
+    width: 100%;
+    padding: 10px 7px;
+  }
+}
