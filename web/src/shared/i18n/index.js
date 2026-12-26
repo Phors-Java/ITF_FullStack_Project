@@ -1,5 +1,6 @@
 export const km = {
-    'Entries': 'កំណត់ត្រា', 'Days with entries': 'ថ្ងៃដែលមានកំណត់ត្រា', 'Last entry': 'កំណត់ត្រាចុងក្រោយ', 'New entry': 'កំណត់ត្រាថ្មី',
+  'WiFi speed': 'ល្បឿនអ៊ីនធឺណិត', 'Ping': 'Ping', 'Download': 'ទាញយក', 'Upload': 'បញ្ជូនឡើង','Wifi Mangaement': 'ការគ្រប់គ្រង WiFi', 'Speed test': 'វាស់ល្បឿន', 'Test speed': 'វាស់ល្បឿន', 'Test results': 'លទ្ធផលវាស់ល្បឿន',
+  'Entries': 'កំណត់ត្រា', 'Days with entries': 'ថ្ងៃដែលមានកំណត់ត្រា', 'Last entry': 'កំណត់ត្រាចុងក្រោយ', 'New entry': 'កំណត់ត្រាថ្មី',
   'Ctrl+Enter to add': 'ចុច Ctrl+Enter ដើម្បីបន្ថែម', 'Previous month': 'ខែមុន', 'Next month': 'ខែបន្ទាប់',
   'Account': 'គណនី', 'Appearance': 'រូបរាងប្រព័ន្ធ', 'Admin tools': 'ឧបករណ៍ Admin', 'Admin only': 'សម្រាប់ Admin តែប៉ុណ្ណោះ',
   'Preferences': 'ចំណូលចិត្ត', 'Language': 'ភាសា', 'Change password': 'ប្តូរពាក្យសម្ងាត់',
