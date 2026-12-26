@@ -5,6 +5,7 @@ namespace App\Modules\Repairs\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Modules\Repairs\Models\RepairTicket;
+use Cloudinary\Cloudinary;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -44,19 +45,23 @@ class RepairController extends Controller
 
     private function savePhoto(Request $request): ?string
     {
-        if (! $request->hasFile('photo')) {
-            return null;
-        }
+    if (! $request->hasFile('photo')) {
+        return null;
+    }
 
-        $file = $request->file('photo');
-        $extension = strtolower($file->extension() ?: 'jpg');
-        $filename = Str::uuid() . '.' . $extension;
+    $file = $request->file('photo');
 
-        return Storage::disk('local')->putFileAs(
-            'repairs',
-            $file,
-            $filename
-        );
+    $cloudinary = new Cloudinary();
+
+    $result = $cloudinary->uploadApi()->upload(
+        $file->getRealPath(),
+        [
+            'folder' => 'msm/repairs',
+            'resource_type' => 'image',
+        ]
+    );
+
+    return $result['secure_url'];
     }
 
     private function getOptionList(string $key, array $defaults): array
@@ -234,13 +239,13 @@ class RepairController extends Controller
 
         $newPhotoPath = $this->savePhoto($request);
 
-        if ($newPhotoPath) {
-            $oldPhotoPath = $ticket->image_path;
-            $data['image_path'] = $newPhotoPath;
+        if (
+    $oldPhotoPath &&
+    ! Str::startsWith($oldPhotoPath, ['https://', 'http://'])
+) 
+{
+    Storage::disk('local')->delete($oldPhotoPath);
 
-            if ($oldPhotoPath) {
-                Storage::disk('local')->delete($oldPhotoPath);
-            }
         }
 
         unset($data['photo']);
@@ -284,21 +289,28 @@ class RepairController extends Controller
         );
     }
 
-    public function photo(Request $request, RepairTicket $ticket)
-    {
-        abort_unless(
-            $request->user()->hasPermission('repairs.view'),
-            403
-        );
+   public function photo(Request $request, RepairTicket $ticket)
+{
+    abort_unless(
+        $request->user()->hasPermission('repairs.view'),
+        403
+    );
 
-        abort_unless(
-            $ticket->image_path &&
-            Storage::disk('local')->exists($ticket->image_path),
-            404
-        );
+    abort_unless($ticket->image_path, 404);
 
-        return Storage::disk('local')->response($ticket->image_path);
+    // New photos stored on Cloudinary.
+    if (Str::startsWith($ticket->image_path, ['https://', 'http://'])) {
+        return redirect()->away($ticket->image_path);
     }
+
+    // Existing photos stored locally.
+    abort_unless(
+        Storage::disk('local')->exists($ticket->image_path),
+        404
+    );
+
+    return Storage::disk('local')->response($ticket->image_path);
+}
 
     private function mark(
         Request $request,
