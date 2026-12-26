@@ -13,12 +13,14 @@ import {
 import { api } from '../../shared/api/client'
 import { tr } from '../../shared/i18n'
 import './SpeedPage.css'
+import WifiDailyCheckReport from './WifiDailyCheckReport'
 
 const SHIFTS = [
   { key: 'morning', label: 'ព្រឹក', en: 'Morning' },
   { key: 'afternoon', label: 'រសៀល', en: 'Afternoon' },
   { key: 'evening', label: 'ល្ងាច', en: 'Evening' },
 ]
+
 
 const todayStr = () =>
   new Intl.DateTimeFormat('en-CA', {
