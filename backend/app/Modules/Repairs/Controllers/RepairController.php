@@ -43,27 +43,33 @@ class RepairController extends Controller
         ];
     }
 
+    /**
+     * Upload repair photo to Cloudinary.
+     */
     private function savePhoto(Request $request): ?string
     {
-    if (! $request->hasFile('photo')) {
-        return null;
+        if (! $request->hasFile('photo')) {
+            return null;
+        }
+
+        $file = $request->file('photo');
+
+        $cloudinary = new Cloudinary();
+
+        $result = $cloudinary->uploadApi()->upload(
+            $file->getRealPath(),
+            [
+                'folder' => 'msm/repairs',
+                'resource_type' => 'image',
+            ]
+        );
+
+        return $result['secure_url'] ?? null;
     }
 
-    $file = $request->file('photo');
-
-    $cloudinary = new Cloudinary();
-
-    $result = $cloudinary->uploadApi()->upload(
-        $file->getRealPath(),
-        [
-            'folder' => 'msm/repairs',
-            'resource_type' => 'image',
-        ]
-    );
-
-    return $result['secure_url'];
-    }
-
+    /**
+     * Get Faculty and Office options.
+     */
     private function getOptionList(string $key, array $defaults): array
     {
         $value = DB::table('settings')
@@ -79,7 +85,9 @@ class RepairController extends Controller
             : $defaults;
     }
 
-    // Public: Get Faculty and Office options for QR form.
+    /**
+     * Public: Get Faculty and Office options for QR form.
+     */
     public function publicOptions()
     {
         return response()->json([
@@ -94,7 +102,9 @@ class RepairController extends Controller
         ]);
     }
 
-    // Public: Submit a repair request without login.
+    /**
+     * Public: Submit repair request without login.
+     */
     public function publicStore(Request $request)
     {
         $data = $request->validate([
@@ -110,12 +120,15 @@ class RepairController extends Controller
             'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
 
-        // Check that submitted Faculty / Office exists in the current options.
+        // Validate Faculty.
         if (in_array($data['requester_type'], ['student', 'lecturer'], true)) {
             abort_unless(
                 in_array(
                     $data['faculty'],
-                    $this->getOptionList('repair_faculties', self::DEFAULT_FACULTIES),
+                    $this->getOptionList(
+                        'repair_faculties',
+                        self::DEFAULT_FACULTIES
+                    ),
                     true
                 ),
                 422,
@@ -123,11 +136,15 @@ class RepairController extends Controller
             );
         }
 
+        // Validate Office.
         if ($data['requester_type'] === 'staff') {
             abort_unless(
                 in_array(
                     $data['department'],
-                    $this->getOptionList('repair_offices', self::DEFAULT_OFFICES),
+                    $this->getOptionList(
+                        'repair_offices',
+                        self::DEFAULT_OFFICES
+                    ),
                     true
                 ),
                 422,
@@ -149,7 +166,6 @@ class RepairController extends Controller
             'received_at' => now('Asia/Phnom_Penh')->toDateString(),
         ]);
 
-        // Record the public request without assigning it to a technician.
         AuditLog::record(
             'repair_created',
             null,
@@ -164,7 +180,9 @@ class RepairController extends Controller
         ], 201);
     }
 
-    // Admin: Update Faculty and Office options.
+    /**
+     * Admin: Update Faculty and Office options.
+     */
     public function savePublicOptions(Request $request)
     {
         abort_unless($request->user()->hasRole('admin'), 403);
@@ -198,20 +216,33 @@ class RepairController extends Controller
         ]);
     }
 
+    /**
+     * Get all repair tickets.
+     */
     public function index(Request $request)
     {
-        abort_unless($request->user()->hasPermission('repairs.view'), 403);
+        abort_unless(
+            $request->user()->hasPermission('repairs.view'),
+            403
+        );
 
         return RepairTicket::latest('id')->get();
     }
 
+    /**
+     * Create repair ticket.
+     */
     public function store(Request $request)
     {
-        abort_unless($request->user()->hasPermission('repairs.create'), 403);
+        abort_unless(
+            $request->user()->hasPermission('repairs.create'),
+            403
+        );
 
         $data = $request->validate($this->validationRules());
 
         $photoPath = $this->savePhoto($request);
+
         unset($data['photo']);
 
         if ($photoPath) {
@@ -219,7 +250,9 @@ class RepairController extends Controller
         }
 
         $ticket = RepairTicket::create(
-            $data + ['technician_id' => $request->user()->id]
+            $data + [
+                'technician_id' => $request->user()->id,
+            ]
         );
 
         AuditLog::record(
@@ -233,32 +266,56 @@ class RepairController extends Controller
         return response()->json($ticket, 201);
     }
 
+    /**
+     * Update repair ticket.
+     */
     public function update(Request $request, RepairTicket $ticket)
     {
+        abort_unless(
+            $request->user()->hasPermission('repairs.update'),
+            403
+        );
+
         $oldPhotoPath = $ticket->image_path;
+
         $data = $request->validate($this->validationRules());
 
+        // Upload new photo if provided.
         $newPhotoPath = $this->savePhoto($request);
-
-        if (
-    $oldPhotoPath &&
-    ! Str::startsWith($oldPhotoPath, ['https://', 'http://'])
-) 
-{
-    Storage::disk('local')->delete($oldPhotoPath);
-
-        }
 
         unset($data['photo']);
 
-        return $this->mark(
+        // Save new Cloudinary URL to database.
+        if ($newPhotoPath) {
+            $data['image_path'] = $newPhotoPath;
+        }
+
+        // Update repair and record audit log.
+        $updatedTicket = $this->mark(
             $request,
             $ticket,
             $data,
             'repair_updated'
         );
+
+        // Delete old local photo only after successful update.
+        if (
+            $newPhotoPath &&
+            $oldPhotoPath &&
+            ! Str::startsWith(
+                $oldPhotoPath,
+                ['https://', 'http://']
+            )
+        ) {
+            Storage::disk('local')->delete($oldPhotoPath);
+        }
+
+        return $updatedTicket;
     }
 
+    /**
+     * Mark repair as completed.
+     */
     public function complete(Request $request, RepairTicket $ticket)
     {
         return $this->mark(
@@ -272,6 +329,9 @@ class RepairController extends Controller
         );
     }
 
+    /**
+     * Mark repair as returned.
+     */
     public function giveBack(Request $request, RepairTicket $ticket)
     {
         abort_unless(
@@ -290,29 +350,42 @@ class RepairController extends Controller
         );
     }
 
-   public function photo(Request $request, RepairTicket $ticket)
-{
-    abort_unless(
-        $request->user()->hasPermission('repairs.view'),
-        403
-    );
+    /**
+     * Display repair photo.
+     */
+    public function photo(Request $request, RepairTicket $ticket)
+    {
+        abort_unless(
+            $request->user()->hasPermission('repairs.view'),
+            403
+        );
 
-    abort_unless($ticket->image_path, 404);
+        abort_unless($ticket->image_path, 404);
 
-    // New photos stored on Cloudinary.
-    if (Str::startsWith($ticket->image_path, ['https://', 'http://'])) {
-        return redirect()->away($ticket->image_path);
+        // New Cloudinary photos.
+        if (
+            Str::startsWith(
+                $ticket->image_path,
+                ['https://', 'http://']
+            )
+        ) {
+            return redirect()->away($ticket->image_path);
+        }
+
+        // Existing local photos.
+        abort_unless(
+            Storage::disk('local')->exists($ticket->image_path),
+            404
+        );
+
+        return Storage::disk('local')->response(
+            $ticket->image_path
+        );
     }
 
-    // Existing photos stored locally.
-    abort_unless(
-        Storage::disk('local')->exists($ticket->image_path),
-        404
-    );
-
-    return Storage::disk('local')->response($ticket->image_path);
-}
-
+    /**
+     * Update ticket and record audit log.
+     */
     private function mark(
         Request $request,
         RepairTicket $ticket,
