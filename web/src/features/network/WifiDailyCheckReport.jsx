@@ -1,7 +1,9 @@
+
 import {
   Document,
   Packer,
   Paragraph,
+  TextRun,
   Table,
   TableRow,
   TableCell,
@@ -45,12 +47,12 @@ function ReportCell(text, bold = false, width = 20) {
       new Paragraph({
         alignment: AlignmentType.CENTER,
         children: [
-          {
+          new TextRun({
             text: String(text ?? '-'),
             bold,
             font: 'Kantumruy Pro',
             size: 18,
-          },
+          }),
         ],
       }),
     ],
@@ -136,67 +138,67 @@ export default function WifiDailyCheckReport({ log, onClose }) {
               new Paragraph({
                 alignment: AlignmentType.CENTER,
                 children: [
-                  {
+                  new TextRun({
                     text: 'ព្រះរាជាណាចក្រកម្ពុជា',
                     bold: true,
                     font: 'Kantumruy Pro',
                     size: 24,
-                  },
+                  }),
                 ],
               }),
               new Paragraph({
                 alignment: AlignmentType.CENTER,
                 children: [
-                  {
+                  new TextRun({
                     text: 'ជាតិ សាសនា ព្រះមហាក្សត្រ',
                     bold: true,
                     font: 'Kantumruy Pro',
                     size: 22,
-                  },
+                  }),
                 ],
               }),
               new Paragraph({
                 alignment: AlignmentType.CENTER,
                 children: [
-                  {
+                  new TextRun({
                     text: 'ការិយាល័យបច្ចេកទេសព័ត៌មានវិទ្យា',
                     bold: true,
                     font: 'Kantumruy Pro',
                     size: 22,
-                  },
+                  }),
                 ],
               }),
               new Paragraph({ text: '' }),
               new Paragraph({
                 alignment: AlignmentType.CENTER,
                 children: [
-                  {
+                  new TextRun({
                     text: 'របាយការណ៍ត្រួតពិនិត្យប្រព័ន្ធ WiFi ប្រចាំថ្ងៃ',
                     bold: true,
                     font: 'Kantumruy Pro',
                     size: 26,
-                  },
+                  }),
                 ],
               }),
               new Paragraph({ text: '' }),
               new Paragraph({
                 children: [
-                  { text: `ជាន់៖ ${log.floor_name || '-'}` },
+                  new TextRun(`ជាន់៖ ${log.floor_name || '-'}`),
                 ],
               }),
               new Paragraph({
                 children: [
-                  { text: `កាលបរិច្ឆេទ៖ ${log.check_date || '-'}` },
+                  new TextRun(`កាលបរិច្ឆេទ៖ ${log.check_date || '-'}`),
                 ],
               }),
               new Paragraph({
                 children: [
-                  { text: `វេន៖ ${shiftLabel(log.shift)}` },
+                  new TextRun(`វេន៖ ${shiftLabel(log.shift)}`),
                 ],
               }),
               new Paragraph({
                 children: [
-                  { text: `អ្នកត្រួតពិនិត្យ៖ ${log.inspector_name || '-'}` },
+                  new TextRun(`អ្នកត្រួតពិនិត្យ៖ ${log.inspector_name || '-'}`),
                 ],
               }),
               new Paragraph({ text: '' }),
@@ -218,25 +220,33 @@ export default function WifiDailyCheckReport({ log, onClose }) {
               new Paragraph({ text: '' }),
               new Paragraph({
                 children: [
-                  {
+                  new TextRun({
                     text: `សរុប៖ ល្អ ${goodCount} | មិនល្អ ${badCount} | សរុប ${checks.length}`,
                     bold: true,
-                  },
+                  }),
                 ],
               }),
               new Paragraph({ text: '' }),
               new Paragraph({
                 children: [
-                  { text: 'អ្នកត្រួតពិនិត្យ', bold: true },
-                  { text: '                                      ប្រធានផ្នែក', bold: true },
+                  new TextRun({
+                    text: 'អ្នកត្រួតពិនិត្យ',
+                    bold: true,
+                  }),
+                  new TextRun('                         '),
+                  new TextRun({
+                    text: 'ប្រធានផ្នែក',
+                    bold: true,
+                  }),
                 ],
               }),
               new Paragraph({ text: '' }),
               new Paragraph({ text: '' }),
               new Paragraph({
                 children: [
-                  { text: log.inspector_name || '................................' },
-                  { text: '                                      ................................' },
+                  new TextRun(log.inspector_name || '................................'),
+                  new TextRun('                         '),
+                  new TextRun('................................'),
                 ],
               }),
             ],
@@ -250,53 +260,20 @@ export default function WifiDailyCheckReport({ log, onClose }) {
 
       link.href = url
       link.download = `wifi-daily-check-${log.check_date || 'report'}-${log.shift || ''}.docx`
+
       window.document.body.appendChild(link)
       link.click()
       link.remove()
 
-      URL.revokeObjectURL(url)
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
     } catch (error) {
+      console.error('WiFi Word export error:', error)
       window.alert(error.message || 'Cannot export Word file.')
     }
   }
 
   return (
     <div className="wifi-report-modal">
-      <style>{`
-        @media print {
-          body * {
-            visibility: hidden !important;
-          }
-
-          #wifi-daily-report-print-area,
-          #wifi-daily-report-print-area * {
-            visibility: visible !important;
-          }
-
-          #wifi-daily-report-print-area {
-            position: absolute !important;
-            top: 0 !important;
-            left: 0 !important;
-            width: 100% !important;
-            margin: 0 !important;
-            padding: 15mm !important;
-            background: #fff !important;
-            color: #000 !important;
-          }
-
-          .wifi-report-no-print {
-            display: none !important;
-          }
-
-          @page {
-            size: A4 portrait;
-            margin: 10mm;
-          }
-        }
-      `}</style>
-
-      <div className="wifi-report-backdrop wifi-report-no-print" />
-
       <div className="wifi-report-dialog">
         <div className="wifi-report-toolbar wifi-report-no-print">
           <strong>{t('Daily WiFi Checklist Report')}</strong>
@@ -332,24 +309,26 @@ export default function WifiDailyCheckReport({ log, onClose }) {
           <div className="wifi-report-heading">
             <div>ព្រះរាជាណាចក្រកម្ពុជា</div>
             <div>ជាតិ សាសនា ព្រះមហាក្សត្រ</div>
+
             <div className="wifi-report-organization">
               ការិយាល័យបច្ចេកទេសព័ត៌មានវិទ្យា
             </div>
 
             <h3>របាយការណ៍ត្រួតពិនិត្យប្រព័ន្ធ WiFi ប្រចាំថ្ងៃ</h3>
+
             <div className="wifi-report-english">
               DAILY WIFI CHECK REPORT
             </div>
           </div>
 
-          <div className="wifi-report-meta">
+          <div className="wifi-report-info">
             <div><strong>ជាន់៖</strong> {log.floor_name || '-'}</div>
             <div><strong>កាលបរិច្ឆេទ៖</strong> {log.check_date || '-'}</div>
             <div><strong>វេន៖</strong> {shiftLabel(log.shift)}</div>
             <div><strong>អ្នកត្រួតពិនិត្យ៖</strong> {log.inspector_name || '-'}</div>
           </div>
 
-          <table className="table table-bordered wifi-report-table">
+          <table className="wifi-report-table">
             <thead>
               <tr>
                 <th>ល.រ</th>
@@ -381,7 +360,7 @@ export default function WifiDailyCheckReport({ log, onClose }) {
 
               {!checks.length && (
                 <tr>
-                  <td colSpan="6" className="text-center">
+                  <td colSpan="6" style={{ textAlign: 'center' }}>
                     មិនមានទិន្នន័យត្រួតពិនិត្យ
                   </td>
                 </tr>
@@ -389,24 +368,26 @@ export default function WifiDailyCheckReport({ log, onClose }) {
             </tbody>
           </table>
 
-          <div className="wifi-report-summary">
+          <div className="wifi-report-note">
             <strong>សរុប៖</strong>
-            <span>ល្អ៖ {goodCount}</span>
-            <span>មិនល្អ៖ {badCount}</span>
-            <span>សរុប៖ {checks.length}</span>
+            <span> ល្អ៖ {goodCount}</span>
+            <span> | មិនល្អ៖ {badCount}</span>
+            <span> | សរុប៖ {checks.length}</span>
           </div>
 
           <div className="wifi-report-signatures">
             <div>
               <strong>អ្នកត្រួតពិនិត្យ</strong>
-              <div className="wifi-report-sign-line">
+              <div className="wifi-sign-space" />
+              <div className="wifi-sign-line">
                 {log.inspector_name || '................................'}
               </div>
             </div>
 
             <div>
               <strong>ប្រធានផ្នែក</strong>
-              <div className="wifi-report-sign-line">
+              <div className="wifi-sign-space" />
+              <div className="wifi-sign-line">
                 ................................
               </div>
             </div>

@@ -922,112 +922,7 @@
    19. PRINT REPORT
 ------------------------- */
 
-@media print {
-  @page {
-    size: A4 landscape;
-    margin: 12mm;
-  }
-
-  html,
-  body {
-    background: #ffffff !important;
-    color: #000000 !important;
-  }
-
-  body * {
-    visibility: hidden !important;
-  }
-
-  .wifi-management,
-  .wifi-management * {
-    visibility: visible !important;
-  }
-
-  .wifi-management {
-    position: absolute !important;
-    top: 0 !important;
-    left: 0 !important;
-
-    width: 100% !important;
-    min-height: auto !important;
-
-    margin: 0 !important;
-    padding: 0 !important;
-
-    background: #ffffff !important;
-    color: #000000 !important;
-  }
-
-  .wifi-management .wifi-page-header {
-    padding: 10px 0 !important;
-    margin-bottom: 12px !important;
-
-    border: 0 !important;
-    box-shadow: none !important;
-  }
-
-  .wifi-management .wifi-page-title {
-    color: #000000 !important;
-    font-size: 18px !important;
-  }
-
-  .wifi-management .card,
-  .wifi-management .wifi-stat-card,
-  .wifi-management .wifi-floor-panel {
-    break-inside: avoid;
-    box-shadow: none !important;
-    border: 1px solid #cccccc !important;
-  }
-
-  .wifi-management .card-header {
-    color: #000000 !important;
-    background: #f1f5f9 !important;
-  }
-
-  .wifi-management .table {
-    width: 100% !important;
-    font-size: 10px !important;
-  }
-
-  .wifi-management .table th,
-  .wifi-management .table td {
-    padding: 6px !important;
-    color: #000000 !important;
-    border: 1px solid #cccccc !important;
-  }
-
-  .wifi-management .table thead th {
-    background: #e2e8f0 !important;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
-
-  .wifi-management .btn,
-  .wifi-management button,
-  .wifi-management input,
-  .wifi-management select,
-  .wifi-management textarea,
-  .wifi-management .wifi-navigation,
-  .wifi-management .no-print {
-    display: none !important;
-  }
-
-  .wifi-management .table-responsive {
-    overflow: visible !important;
-  }
-
-  .wifi-management .text-muted {
-    color: #444444 !important;
-  }
-
-  .wifi-management .alert {
-    border: 1px solid #cccccc !important;
-  }
-
-  .wifi-management .card {
-    break-inside: avoid;
-  }
-
+/* Report Modal - Screen */
 .wifi-report-modal {
   position: fixed;
   inset: 0;
@@ -1045,10 +940,11 @@
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  color: white;
+  color: #fff;
 }
 
 #wifi-daily-report-print-area {
+  width: 100%;
   max-width: 1000px;
   min-height: 900px;
   margin: 0 auto;
@@ -1057,6 +953,7 @@
   color: #111;
   font-family: "Kantumruy Pro", "Khmer OS System", sans-serif;
   font-size: 14px;
+  line-height: 1.8;
 }
 
 .wifi-report-heading {
@@ -1122,10 +1019,45 @@
   margin-top: 8px;
 }
 
+/* Responsive Report */
+@media screen and (max-width: 768px) {
+  .wifi-report-modal {
+    padding: 12px;
+  }
+
+  #wifi-daily-report-print-area {
+    min-height: auto;
+    padding: 20px;
+    font-size: 12px;
+  }
+
+  .wifi-report-info,
+  .wifi-report-signatures {
+    grid-template-columns: 1fr;
+  }
+
+  .wifi-report-table th,
+  .wifi-report-table td {
+    padding: 5px;
+  }
+}
+
+/* Print ONLY the selected WiFi Report */
+
 @media print {
   @page {
     size: A4 portrait;
     margin: 15mm;
+  }
+
+  html,
+  body {
+    width: 100% !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    color: #000 !important;
   }
 
   body * {
@@ -1147,7 +1079,11 @@
     margin: 0 !important;
     padding: 0 !important;
     box-shadow: none !important;
+    background: #fff !important;
     color: #000 !important;
+    font-family: "Kantumruy Pro", "Khmer OS System", sans-serif !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .wifi-report-modal {
@@ -1157,12 +1093,32 @@
     background: #fff !important;
   }
 
-  .wifi-report-toolbar {
+  .wifi-report-toolbar,
+  .no-print,
+  button {
     display: none !important;
+  }
+
+  .wifi-report-table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+
+  .wifi-report-table th,
+  .wifi-report-table td {
+    border: 1px solid #000 !important;
+    color: #000 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .wifi-report-table tr {
     break-inside: avoid;
+    page-break-inside: avoid;
   }
-}
+
+  .wifi-report-signatures {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
 }
