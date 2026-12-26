@@ -235,6 +235,7 @@ class RepairController extends Controller
 
     public function update(Request $request, RepairTicket $ticket)
     {
+        $oldPhotoPath = $ticket->image_path;
         $data = $request->validate($this->validationRules());
 
         $newPhotoPath = $this->savePhoto($request);
