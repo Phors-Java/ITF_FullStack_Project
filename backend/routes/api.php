@@ -140,16 +140,83 @@ Route::get('v1/audit-logs', function (Request $r) {
 |--------------------------------------------------------------------------
 */
 
+Route::prefix('v1/repairs')
+    ->middleware(['auth:sanctum', EnsureUserIsActive::class])
+    ->group(function () {
+
+        $c = \App\Modules\Repairs\Controllers\RepairController::class;
+
+        // Options ត្រូវនៅមុន {ticket}
+        Route::put('options', [$c, 'savePublicOptions']);
+Route::patch('{ticket}/complete', [$c, 'complete'])
+    ->whereNumber('ticket');
+
+Route::patch('{ticket}/return', [$c, 'giveBack'])
+    ->whereNumber('ticket');
+
+Route::put('{ticket}', [$c, 'update'])
+    ->whereNumber('ticket')
+    ->name('repairs.update.route');
+
+Route::get('{ticket}/photo', [$c, 'photo'])
+    ->whereNumber('ticket');
+
+});
+/*
+|--------------------------------------------------------------------------
+| Public Repair Request - QR
+|--------------------------------------------------------------------------
+*/
 Route::prefix('v1/repairs')->middleware(['auth:sanctum', EnsureUserIsActive::class])->group(function () {
     $c = \App\Modules\Repairs\Controllers\RepairController::class;
 
     Route::get('/', [$c, 'index']);
     Route::post('/', [$c, 'store']);
+
+    // ដាក់ options មុន {ticket}
+    Route::put('options', [$c, 'savePublicOptions']);
+
     Route::patch('{ticket}/complete', [$c, 'complete']);
     Route::patch('{ticket}/return', [$c, 'giveBack']);
     Route::put('{ticket}', [$c, 'update'])->name('repairs.update.route');
+    Route::get('{ticket}/photo', [$c, 'photo']);
 });
+$repairController = \App\Modules\Repairs\Controllers\RepairController::class;
 
+Route::get('v1/public/repairs/options', [
+    $repairController,
+    'publicOptions'
+]);
+
+Route::post('v1/public/repairs', [
+    $repairController,
+    'publicStore'
+])->middleware('throttle:5,1');
+
+/*
+|--------------------------------------------------------------------------
+| Repairs - Authenticated
+|--------------------------------------------------------------------------
+*/
+
+Route::prefix('v1/repairs')->middleware([
+    'auth:sanctum',
+    EnsureUserIsActive::class
+])->group(function () use ($repairController) {
+    Route::get('/', [$repairController, 'index']);
+    Route::post('/', [$repairController, 'store']);
+
+    Route::patch('{ticket}/complete', [$repairController, 'complete']);
+    Route::patch('{ticket}/return', [$repairController, 'giveBack']);
+
+    Route::put('{ticket}', [$repairController, 'update']);
+    Route::get('{ticket}/photo', [$repairController, 'photo']);
+
+    Route::put('options', [
+        $repairController,
+        'savePublicOptions'
+    ]);
+});
 /*
 |--------------------------------------------------------------------------
 | Data
@@ -521,15 +588,24 @@ Route::middleware(['auth:sanctum', EnsureUserIsActive::class])->group(function (
         return ['message' => 'Deleted'];
     })->whereNumber('id');
 
-    Route::delete('v1/repairs/{ticket}', function (Request $r, \App\Modules\Repairs\Models\RepairTicket $ticket) use ($admin) {
-        $admin($r);
+   Route::delete('v1/repairs/{ticket}', function (
+    Request $r,
+    \App\Modules\Repairs\Models\RepairTicket $ticket
+) use ($admin) {
 
-        \App\Models\AuditLog::record('repair_deleted', $r->user()->id, $ticket, $ticket->toArray());
+    $admin($r);
 
-        $ticket->delete();
+    \App\Models\AuditLog::record(
+        'repair_deleted',
+        $r->user()->id,
+        $ticket,
+        $ticket->toArray()
+    );
 
-        return ['message' => 'Deleted'];
-    });
+    $ticket->delete();
+
+    return ['message' => 'Deleted'];
+})->whereNumber('ticket');
 
     Route::post('v1/backups/{name}/restore', function (Request $r, string $name) use ($admin) {
         $admin($r);

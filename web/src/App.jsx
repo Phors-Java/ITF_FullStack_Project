@@ -8,6 +8,8 @@ import { getToken, clearToken } from './shared/auth'
 import { tr, lang, switchLang } from './shared/i18n'
 import { Brand } from './shared/theme/branding'
 import { modules } from './shared/modules'
+import PublicRepairPage from './features/repairs/PublicRepairPage'
+import RepairAdminPage from './features/repairs/RepairAdminPage'
 
 const current = () => window.location.hash.replace(/^#\/?/, '') || 'dashboard'
 
@@ -51,8 +53,10 @@ export default function App() {
     setDark(!dark)
   }
 
-  if (loading) return <p className="text-center mt-5">Loading...</p>
-  if (!user) return <Login onLogin={load} />
+  if (route === 'repair-request') return <PublicRepairPage />
+if (loading) return <p className="text-center mt-5">Loading...</p>
+if (!user) return <Login onLogin={load} />
+if (route === 'repair-settings') return <RepairAdminPage />
 
   const allowed = m => user.is_admin || (!m.admin && (!m.perm || user.permissions.includes(m.perm)))
   const visible = modules.filter(allowed)
@@ -90,7 +94,16 @@ export default function App() {
           <h5 className="mb-0 me-auto">{tr(active.label)}</h5>
           <button className="btn btn-outline-secondary" onClick={switchLang}>{lang === 'km' ? 'EN' : 'KM'}</button>
           <button className="btn btn-outline-secondary" onClick={toggleTheme} title={tr(dark ? 'Light mode' : 'Dark mode')}><i className={`bi bi-${dark ? 'sun' : 'moon-stars'}`} /></button>
-          <NotificationBell />
+          <NotificationBell />{user.is_admin && (
+  <button
+    className="btn btn-outline-primary"
+    onClick={() => { window.location.hash = '#/repair-settings' }}
+    title="Repair QR & Settings"
+  >
+    <i className="bi bi-qr-code me-1" />
+    <span className="d-none d-md-inline">Repair QR</span>
+  </button>
+)}
           <div className="position-relative">
             <button className="p-0 border-0 bg-transparent rounded-circle" onClick={() => setAccount(!account)} aria-label={tr('Profile')}>
               <Avatar src={user.avatar} name={user.name} size={38} />
