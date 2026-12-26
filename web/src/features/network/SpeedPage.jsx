@@ -748,59 +748,71 @@ export default function SpeedPage({ user }) {
     }))
   }
 
-  async function saveDailyChecks() {
-    if (!selectedFloor) {
-      notifyError(t('Please select a floor first.'))
-      return
-    }
-
-    if (!shiftColumns.length) {
-      notifyError(t('Checklist is not available at this time.'))
-      return
-    }
-
-    try {
-      await Promise.all(
-        shiftColumns.map(shift => {
-          const checks = (dailyByShift[shift.key] || [])
-            .filter(item => item.is_active)
-            .filter(item => {
-              const type = item.configured_input_type || item.input_type || 'status'
-
-              if (type === 'number' || type === 'text') {
-                return item.value !== null &&
-                  item.value !== undefined &&
-                  String(item.value).trim() !== ''
-              }
-
-              return Boolean(item.status)
-            })
-            .map(item => ({
-              check_item_id: item.check_item_id,
-              value: item.value ?? null,
-              status: item.status || null,
-              note: item.note || '',
-            }))
-
-          return api('/wifi/daily-checks', {
-            method: 'POST',
-            body: JSON.stringify({
-              floor_id: Number(selectedFloor),
-              check_date: date,
-              shift: shift.key,
-              inspector_name: user?.name || '',
-              checks,
-            }),
-          })
-        })
-      )
-
-      await loadDailyChecks()
-      notifySuccess('Daily checklist saved successfully.')
-    } catch (e) {
-      notifyError(e.message)
-    }
+ async function saveDailyChecks() {
+  if (!selectedFloor) {
+    notifyError(t('Please select a floor first.'))
+    return
   }
+
+  if (!shiftColumns.length) {
+    notifyError(t('Checklist is not available at this time.'))
+    return
+  }
+
+  try {
+    const requests = shiftColumns
+      .map(shift => {
+        const checks = (dailyByShift[shift.key] || [])
+          .filter(item => item.is_active)
+          .filter(item => {
+            const type =
+              item.configured_input_type || item.input_type || 'status'
+
+            if (type === 'number' || type === 'text') {
+              return (
+                item.value !== null &&
+                item.value !== undefined &&
+                String(item.value).trim() !== ''
+              )
+            }
+
+            return Boolean(item.status)
+          })
+          .map(item => ({
+            check_item_id: item.check_item_id,
+            value: item.value ?? null,
+            status: item.status || null,
+            note: item.note || '',
+          }))
+
+        if (!checks.length) return null
+
+        return api('/wifi/daily-checks', {
+          method: 'POST',
+          body: JSON.stringify({
+            floor_id: Number(selectedFloor),
+            check_date: date,
+            shift: shift.key,
+            inspector_name: user?.name || '',
+            checks,
+          }),
+        })
+      })
+      .filter(Boolean)
+
+    if (!requests.length) {
+      notifyError(t('Please complete at least one checklist item.'))
+      return
+    }
+
+    await Promise.all(requests)
+
+    await loadDailyChecks()
+    notifySuccess('Daily checklist saved successfully.')
+  } catch (e) {
+    notifyError(e.message)
+  }
+}
 
   async function loadHistory() {
     if (!selectedFloor) {

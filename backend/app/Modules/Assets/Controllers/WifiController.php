@@ -295,153 +295,178 @@ public function updateCheckItem(Request $request, int $id)
     /**
      * Save or update daily checklist results.
      */
-    public function saveDailyChecks(Request $request)
-    {
-        $this->authorizePermission($request, 'update');
+   public function saveDailyChecks(Request $request)
+{
+    $this->authorizePermission($request, 'update');
 
-        $data = $request->validate([
-            'floor_id' => 'required|integer|exists:wifi_floors,id',
-            'check_date' => 'required|date',
-            'shift' => 'required|in:morning,afternoon,evening',
-            'inspector_name' => 'nullable|string|max:150',
-            'checks' => 'required|array|min:1',
-            'checks.*.check_item_id' => [
-                'required',
-                'integer',
-                'distinct',
-                'exists:wifi_check_items,id',
-            ],
-            'checks.*.status' => 'present|nullable|in:good,bad',
-            'checks.*.note' => 'nullable|string|max:2000',
-        ]);
+    $data = $request->validate([
+        'floor_id' => 'required|integer|exists:wifi_floors,id',
+        'check_date' => 'required|date',
+        'shift' => 'required|in:morning,afternoon,evening',
+        'inspector_name' => 'nullable|string|max:150',
+        'checks' => 'required|array|min:1',
+        'checks.*.check_item_id' => [
+            'required',
+            'integer',
+            'distinct',
+            'exists:wifi_check_items,id',
+        ],
+        'checks.*.status' => 'present|nullable|in:good,bad',
+        'checks.*.value' => 'present|nullable|string|max:5000',
+        'checks.*.note' => 'nullable|string|max:2000',
+    ]);
 
-        $floor = DB::table('wifi_floors')
-            ->where('id', $data['floor_id'])
-            ->where('is_active', true)
-            ->first();
+    $floor = DB::table('wifi_floors')
+        ->where('id', $data['floor_id'])
+        ->where('is_active', true)
+        ->first();
 
-        abort_unless($floor, 422, 'Selected floor is disabled.');
+    abort_unless($floor, 422, 'Selected floor is disabled.');
 
-        return DB::transaction(function () use ($request, $data, $floor) {
-            $saved = [];
+    return DB::transaction(function () use ($request, $data, $floor) {
+        $saved = [];
 
-            foreach ($data['checks'] as $check) {
-                $item = DB::table('wifi_check_items')
-                    ->where('id', $check['check_item_id'])
-                    ->where('floor_id', $floor->id)
-                    ->where('is_active', true)
-                    ->first();
+        foreach ($data['checks'] as $check) {
+            $item = DB::table('wifi_check_items')
+                ->where('id', $check['check_item_id'])
+                ->where('floor_id', $floor->id)
+                ->where('is_active', true)
+                ->first();
 
+            abort_unless(
+                $item,
+                422,
+                'Checklist item is invalid, disabled or belongs to another floor.'
+            );
+
+            $value = $check['value'] ?? null;
+            $status = $check['status'] ?? null;
+
+            // Validate the value according to the configured input type.
+            if ($item->input_type === 'number' && $value !== null && $value !== '') {
                 abort_unless(
-                    $item,
+                    is_numeric($value),
                     422,
-                    'Checklist item is invalid, disabled or belongs to another floor.'
+                    "The value for {$item->name} must be numeric."
                 );
-
-                $key = [
-                    'floor_id' => $floor->id,
-                    'check_item_id' => $item->id,
-                    'check_date' => $data['check_date'],
-                    'shift' => $data['shift'],
-                ];
-
-                $old = DB::table('wifi_daily_checks')
-                    ->where($key)
-                    ->first();
-
-                $status = $check['status'] ?? null;
-
-                $values = [
-                    'floor_name' => $floor->name,
-                    'item_name' => $item->name,
-                    'status' => $status,
-                    'note' => $check['note'] ?? null,
-                    'inspector_name' => $data['inspector_name'] ?? null,
-                    'checked_at' => $status ? now() : null,
-                    'updated_by' => $request->user()->id,
-                    'updated_at' => now(),
-                ];
-
-                if ($old) {
-                    DB::table('wifi_daily_checks')
-                        ->where('id', $old->id)
-                        ->update($values);
-
-                    AuditLog::record(
-                        'wifi_daily_check_updated',
-                        $request->user()->id,
-                        null,
-                        (array) $old,
-                        $values
-                    );
-
-                    $id = $old->id;
-                } else {
-                    $id = DB::table('wifi_daily_checks')->insertGetId(
-                        $key + $values + [
-                            'created_by' => $request->user()->id,
-                            'created_at' => now(),
-                        ]
-                    );
-
-                    AuditLog::record(
-                        'wifi_daily_check_created',
-                        $request->user()->id,
-                        null,
-                        null,
-                        ['id' => $id] + $key + $values
-                    );
-                }
-
-                $saved[] = $id;
             }
 
-            return [
-                'message' => 'Daily checklist saved successfully.',
-                'saved_count' => count($saved),
-                'ids' => $saved,
+            if ($item->input_type === 'status') {
+                $value = null;
+            } else {
+                $status = null;
+            }
+
+            $hasResult = $status !== null ||
+                ($value !== null && trim((string) $value) !== '');
+
+            $key = [
+                'floor_id' => $floor->id,
+                'check_item_id' => $item->id,
+                'check_date' => $data['check_date'],
+                'shift' => $data['shift'],
             ];
-        });
-    }
+
+            $old = DB::table('wifi_daily_checks')
+                ->where($key)
+                ->first();
+
+            $values = [
+                'floor_name' => $floor->name,
+                'item_name' => $item->name,
+                'input_type' => $item->input_type,
+                'unit' => $item->input_type === 'number'
+                    ? $item->unit
+                    : null,
+                'value' => $value,
+                'status' => $status,
+                'note' => $check['note'] ?? null,
+                'inspector_name' => $data['inspector_name'] ?? null,
+                'checked_at' => $hasResult ? now() : null,
+                'updated_by' => $request->user()->id,
+                'updated_at' => now(),
+            ];
+
+            if ($old) {
+                DB::table('wifi_daily_checks')
+                    ->where('id', $old->id)
+                    ->update($values);
+
+                AuditLog::record(
+                    'wifi_daily_check_updated',
+                    $request->user()->id,
+                    null,
+                    (array) $old,
+                    $values
+                );
+
+                $id = $old->id;
+            } else {
+                $id = DB::table('wifi_daily_checks')->insertGetId(
+                    $key + $values + [
+                        'created_by' => $request->user()->id,
+                        'created_at' => now(),
+                    ]
+                );
+
+                AuditLog::record(
+                    'wifi_daily_check_created',
+                    $request->user()->id,
+                    null,
+                    null,
+                    ['id' => $id] + $key + $values
+                );
+            }
+
+            $saved[] = $id;
+        }
+
+        return [
+            'message' => 'Daily checklist saved successfully.',
+            'saved_count' => count($saved),
+            'ids' => $saved,
+        ];
+    });
+}
 
     /**
      * View daily checklist history.
      */
-    public function dailyCheckHistory(Request $request)
-    {
-        $this->authorizePermission($request, 'view');
+   public function dailyCheckHistory(Request $request)
+{
+    $this->authorizePermission($request, 'view');
 
-        $data = $request->validate([
-            'floor_id' => 'required|integer|exists:wifi_floors,id',
-            'from' => 'nullable|date',
-            'to' => 'nullable|date|after_or_equal:from',
-            'shift' => 'nullable|in:morning,afternoon,evening',
-            'status' => 'nullable|in:good,bad',
-        ]);
+    $data = $request->validate([
+        'floor_id' => 'required|integer|exists:wifi_floors,id',
+        'from' => 'nullable|date',
+        'to' => 'nullable|date|after_or_equal:from',
+        'shift' => 'nullable|in:morning,afternoon,evening',
+        'status' => 'nullable|in:good,bad',
+    ]);
 
-        $query = DB::table('wifi_daily_checks')
-            ->where('floor_id', $data['floor_id']);
+    $query = DB::table('wifi_daily_checks')
+        ->where('floor_id', $data['floor_id']);
 
-        if (!empty($data['from'])) {
-            $query->whereDate('check_date', '>=', $data['from']);
-        }
-
-        if (!empty($data['to'])) {
-            $query->whereDate('check_date', '<=', $data['to']);
-        }
-
-        if (!empty($data['shift'])) {
-            $query->where('shift', $data['shift']);
-        }
-
-        if (!empty($data['status'])) {
-            $query->where('status', $data['status']);
-        }
-
-        return $query
-            ->orderByDesc('check_date')
-            ->orderBy('shift')
-            ->orderBy('id')
-            ->paginate(50);
+    if (!empty($data['from'])) {
+        $query->whereDate('check_date', '>=', $data['from']);
     }
+
+    if (!empty($data['to'])) {
+        $query->whereDate('check_date', '<=', $data['to']);
+    }
+
+    if (!empty($data['shift'])) {
+        $query->where('shift', $data['shift']);
+    }
+
+    if (!empty($data['status'])) {
+        $query->where('status', $data['status']);
+    }
+
+    return $query
+        ->orderByDesc('check_date')
+        ->orderBy('shift')
+        ->orderBy('id')
+        ->get();
 }
+}   
