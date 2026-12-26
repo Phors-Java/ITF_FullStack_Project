@@ -13,7 +13,7 @@ export default function RepairAdminPage() {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
-  const publicUrl = `${window.location.origin}/#/repair-request`
+  const publicUrl = 'https://itf-full-stack-project.vercel.app/#/repair-request'
 
   useEffect(() => {
     api('/public/repairs/options')
