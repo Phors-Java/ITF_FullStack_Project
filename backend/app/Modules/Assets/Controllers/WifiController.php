@@ -131,100 +131,93 @@ class WifiController extends Controller
             ->get();
     }
 
-    public function storeCheckItem(Request $request)
-    {
-        $this->authorizePermission($request, 'create');
+   public function storeCheckItem(Request $request)
+{
+    $this->authorizePermission($request, 'create');
 
-        $data = $request->validate([
-            'floor_id' => 'required|integer|exists:wifi_floors,id',
-            'name' => 'required|string|max:150',
-            'description' => 'nullable|string|max:1000',
-            'sort_order' => 'nullable|integer|min:0',
-            'input_type' => 'required|in:number,status,text',
-            'unit' => 'nullable|string|max:30',
-        ]);
+    $data = $request->validate([
+        'floor_id' => 'required|integer|exists:wifi_floors,id',
+        'name' => 'required|string|max:150',
+        'description' => 'nullable|string|max:1000',
+        'sort_order' => 'nullable|integer|min:0',
+        'input_type' => 'required|in:number,status,text',
+        'unit' => 'nullable|string|max:30',
+    ]);
 
-        $floor = DB::table('wifi_floors')
-            ->where('id', $data['floor_id'])
-            ->where('is_active', true)
-            ->first();
+    $floor = DB::table('wifi_floors')
+        ->where('id', $data['floor_id'])
+        ->where('is_active', true)
+        ->first();
 
-        abort_unless($floor, 422, 'Selected floor is disabled.');
+    abort_unless($floor, 422, 'Selected floor is disabled.');
 
-        $unit = $data['input_type'] === 'number'
-            ? (isset($data['unit']) ? trim((string) $data['unit']) : null)
-            : null;
-        if ($unit === '') {
-            $unit = null;
-        }
+    if ($data['input_type'] !== 'number') {
+        $data['unit'] = null;
+    }
 
-        $id = DB::table('wifi_check_items')->insertGetId([
-            'floor_id' => $data['floor_id'],
+    $id = DB::table('wifi_check_items')->insertGetId([
+        'floor_id' => $data['floor_id'],
+        'name' => trim($data['name']),
+        'description' => $data['description'] ?? null,
+        'sort_order' => $data['sort_order'] ?? 0,
+        'input_type' => $data['input_type'],
+        'unit' => $data['unit'] ?? null,
+        'is_active' => true,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    AuditLog::record(
+        'wifi_check_item_created',
+        $request->user()->id,
+        null,
+        null,
+        ['id' => $id] + $data
+    );
+
+    return response()->json(['id' => $id], 201);
+}
+
+public function updateCheckItem(Request $request, int $id)
+{
+    $this->authorizePermission($request, 'update');
+
+    $item = DB::table('wifi_check_items')->find($id);
+    abort_unless($item, 404, 'Checklist item not found.');
+
+    $data = $request->validate([
+        'name' => 'required|string|max:150',
+        'description' => 'nullable|string|max:1000',
+        'sort_order' => 'nullable|integer|min:0',
+        'input_type' => 'required|in:number,status,text',
+        'unit' => 'nullable|string|max:30',
+    ]);
+
+    if ($data['input_type'] !== 'number') {
+        $data['unit'] = null;
+    }
+
+    DB::table('wifi_check_items')
+        ->where('id', $id)
+        ->update([
             'name' => trim($data['name']),
             'description' => $data['description'] ?? null,
-            'sort_order' => $data['sort_order'] ?? 0,
+            'sort_order' => $data['sort_order'] ?? $item->sort_order,
             'input_type' => $data['input_type'],
-            'unit' => $unit,
-            'is_active' => true,
-            'created_at' => now(),
+            'unit' => $data['unit'] ?? null,
             'updated_at' => now(),
         ]);
 
-        AuditLog::record(
-            'wifi_check_item_created',
-            $request->user()->id,
-            null,
-            null,
-            ['id' => $id] + $data + ['unit' => $unit]
-        );
+    AuditLog::record(
+        'wifi_check_item_updated',
+        $request->user()->id,
+        null,
+        (array) $item,
+        ['id' => $id] + $data
+    );
 
-        return response()->json(['id' => $id], 201);
-    }
-
-    public function updateCheckItem(Request $request, int $id)
-    {
-        $this->authorizePermission($request, 'update');
-
-        $item = DB::table('wifi_check_items')->find($id);
-        abort_unless($item, 404, 'Checklist item not found.');
-
-        $data = $request->validate([
-            'name' => 'required|string|max:150',
-            'description' => 'nullable|string|max:1000',
-            'sort_order' => 'nullable|integer|min:0',
-            'input_type' => 'required|in:number,status,text',
-            'unit' => 'nullable|string|max:30',
-        ]);
-
-        $unit = $data['input_type'] === 'number'
-            ? (isset($data['unit']) ? trim((string) $data['unit']) : null)
-            : null;
-        if ($unit === '') {
-            $unit = null;
-        }
-
-        DB::table('wifi_check_items')
-            ->where('id', $id)
-            ->update([
-                'name' => trim($data['name']),
-                'description' => $data['description'] ?? null,
-                'sort_order' => $data['sort_order'] ?? $item->sort_order,
-                'input_type' => $data['input_type'],
-                'unit' => $unit,
-                'updated_at' => now(),
-            ]);
-
-        AuditLog::record(
-            'wifi_check_item_updated',
-            $request->user()->id,
-            null,
-            (array) $item,
-            ['id' => $id] + $data + ['unit' => $unit]
-        );
-
-        return ['id' => $id];
-    }
-
+    return ['id' => $id];
+}
     public function toggleCheckItem(Request $request, int $id)
     {
         $this->authorizePermission($request, 'update');
@@ -255,51 +248,52 @@ class WifiController extends Controller
     /**
      * Get daily checklist for a floor, date and shift.
      */
+    
     public function dailyChecks(Request $request)
-    {
-        $this->authorizePermission($request, 'view');
+{
+    $this->authorizePermission($request, 'view');
 
-        $data = $request->validate([
-            'floor_id' => 'required|integer|exists:wifi_floors,id',
-            'check_date' => 'required|date',
-            'shift' => 'required|in:morning,afternoon,evening',
-        ]);
+    $data = $request->validate([
+        'floor_id' => 'required|integer|exists:wifi_floors,id',
+        'check_date' => 'required|date',
+        'shift' => 'required|in:morning,afternoon,evening',
+    ]);
 
-        $floor = DB::table('wifi_floors')->find($data['floor_id']);
-        abort_unless($floor, 404, 'Floor not found.');
+    $floor = DB::table('wifi_floors')->find($data['floor_id']);
+    abort_unless($floor, 404, 'Floor not found.');
 
-        return DB::table('wifi_check_items as i')
-            ->leftJoin('wifi_daily_checks as d', function ($join) use ($data) {
-                $join->on('d.check_item_id', '=', 'i.id')
-                    ->where('d.floor_id', '=', $data['floor_id'])
-                    ->where('d.check_date', '=', $data['check_date'])
-                    ->where('d.shift', '=', $data['shift']);
-            })
-            ->where('i.floor_id', $data['floor_id'])
-            ->select([
-                'i.id as check_item_id',
-                'i.name as item_name',
-                'i.description',
-                'i.sort_order',
-                'i.is_active',
-                'i.input_type as configured_input_type',
-                'i.unit as configured_unit',
-                'd.id as daily_check_id',
-                'd.status',
-                'd.value',
-                'd.input_type',
-                'd.unit',
-                'd.note',
-                'd.inspector_name',
-                'd.checked_at',
-            ])
-            ->orderBy('i.sort_order')
-            ->orderBy('i.id')
-            ->get();
-    }
+    return DB::table('wifi_check_items as i')
+        ->leftJoin('wifi_daily_checks as d', function ($join) use ($data) {
+            $join->on('d.check_item_id', '=', 'i.id')
+                ->where('d.floor_id', '=', $data['floor_id'])
+                ->where('d.check_date', '=', $data['check_date'])
+                ->where('d.shift', '=', $data['shift']);
+        })
+        ->where('i.floor_id', $data['floor_id'])
+        ->select([
+            'i.id as check_item_id',
+            'i.name as item_name',
+            'i.description',
+            'i.sort_order',
+            'i.is_active',
+            'i.input_type as configured_input_type',
+            'i.unit as configured_unit',
+            'd.id as daily_check_id',
+            'd.status',
+            'd.value',
+            'd.input_type',
+            'd.unit',
+            'd.note',
+            'd.inspector_name',
+            'd.checked_at',
+        ])
+        ->orderBy('i.sort_order')
+        ->orderBy('i.id')
+        ->get();
+}
 
     /**
-     * Save or update daily checklist results with input-type snapshots.
+     * Save or update daily checklist results.
      */
     public function saveDailyChecks(Request $request)
     {
@@ -318,7 +312,6 @@ class WifiController extends Controller
                 'exists:wifi_check_items,id',
             ],
             'checks.*.status' => 'present|nullable|in:good,bad',
-            'checks.*.value' => 'nullable|string|max:1000',
             'checks.*.note' => 'nullable|string|max:2000',
         ]);
 
@@ -345,27 +338,6 @@ class WifiController extends Controller
                     'Checklist item is invalid, disabled or belongs to another floor.'
                 );
 
-                $inputType = $item->input_type ?: 'status';
-                $rawValue = array_key_exists('value', $check) && $check['value'] !== null
-                    ? trim((string) $check['value'])
-                    : null;
-
-                if ($rawValue === '') {
-                    $rawValue = null;
-                }
-
-                if ($inputType === 'number' && $rawValue !== null) {
-                    abort_unless(is_numeric($rawValue), 422, 'Numeric checklist value must be a valid number.');
-                }
-
-                $status = $inputType === 'status'
-                    ? ($check['status'] ?? null)
-                    : ($check['status'] ?? null);
-
-                $unit = $inputType === 'number' ? $item->unit : null;
-
-                $hasEntry = $status !== null || $rawValue !== null;
-
                 $key = [
                     'floor_id' => $floor->id,
                     'check_item_id' => $item->id,
@@ -377,16 +349,15 @@ class WifiController extends Controller
                     ->where($key)
                     ->first();
 
+                $status = $check['status'] ?? null;
+
                 $values = [
                     'floor_name' => $floor->name,
                     'item_name' => $item->name,
-                    'input_type' => $inputType,
-                    'unit' => $unit,
-                    'value' => $inputType === 'status' ? null : $rawValue,
                     'status' => $status,
                     'note' => $check['note'] ?? null,
                     'inspector_name' => $data['inspector_name'] ?? null,
-                    'checked_at' => $hasEntry ? now() : null,
+                    'checked_at' => $status ? now() : null,
                     'updated_by' => $request->user()->id,
                     'updated_at' => now(),
                 ];
