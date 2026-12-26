@@ -1,0 +1,155 @@
+
+/* =========================================
+   MSM - REPAIR MANAGEMENT
+========================================= */
+
+.repairs-page {
+  --repair-primary: #2563eb;
+  --repair-border: #e5e7eb;
+  --repair-muted: #64748b;
+  color: #1e293b;
+}
+
+.repairs-page .repair-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.repairs-page .repair-form {
+  background: #fff;
+  border: 1px solid var(--repair-border);
+  border-radius: 12px;
+  padding: 18px;
+  margin-bottom: 20px;
+}
+
+.repairs-page .form-label {
+  color: #475569;
+  font-weight: 600;
+}
+
+.repairs-page .form-control,
+.repairs-page .form-select {
+  min-height: 40px;
+  border-color: var(--repair-border);
+  border-radius: 8px;
+}
+
+.repairs-page .form-control:focus,
+.repairs-page .form-select:focus {
+  border-color: var(--repair-primary);
+  box-shadow: 0 0 0 3px rgb(37 99 235 / 10%);
+}
+
+.repairs-page .repair-photo-preview {
+  width: 110px;
+  height: 85px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--repair-border);
+}
+
+.repairs-page .repair-photo-thumb {
+  width: 52px;
+  height: 52px;
+  object-fit: cover;
+  border-radius: 7px;
+  border: 1px solid var(--repair-border);
+  cursor: pointer;
+}
+
+.repairs-page .repair-table-wrap {
+  background: #fff;
+  border: 1px solid var(--repair-border);
+  border-radius: 12px;
+  overflow-x: auto;
+}
+
+.repairs-page .repair-table {
+  margin-bottom: 0;
+  min-width: 850px;
+}
+
+.repairs-page .repair-table thead th {
+  background: #f8fafc;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  padding: 13px 12px;
+}
+
+.repairs-page .repair-table tbody td {
+  padding: 12px;
+  vertical-align: middle;
+  font-size: 13px;
+}
+
+.repairs-page .repair-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.repairs-page .repair-search {
+  max-width: 360px;
+  margin-bottom: 12px;
+}
+
+.repairs-page .repair-status {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.repairs-page .repair-status.pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.repairs-page .repair-status.completed {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.repairs-page .repair-actions {
+  display: flex;
+  gap: 5px;
+  flex-wrap: nowrap;
+}
+
+@media (max-width: 768px) {
+  .repairs-page .repair-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .repairs-page .repair-form {
+    padding: 12px;
+  }
+
+  .repairs-page .repair-search {
+    max-width: 100%;
+  }
+}
+
+@media print {
+  .repairs-page .repair-form,
+  .repairs-page .repair-search,
+  .repairs-page .repair-actions {
+    display: none !important;
+  }
+
+  .repairs-page .repair-table-wrap {
+    overflow: visible;
+    border: 0;
+  }
+
+  .repairs-page .repair-table {
+    min-width: 0;
+  }
+}
