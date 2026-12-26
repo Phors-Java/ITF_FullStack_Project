@@ -21,7 +21,6 @@ const SHIFTS = [
   { key: 'evening', label: 'ល្ងាច', en: 'Evening' },
 ]
 
-
 const todayStr = () =>
   new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Phnom_Penh',
@@ -75,7 +74,9 @@ function formatDateTime(value) {
 }
 
 function localDateTime(value) {
-  return String(value || '').replace('T', ' ') + ':00'
+  const normalized = String(value || '').trim().replace('T', ' ')
+  if (!normalized) return ''
+  return normalized.length === 16 ? `${normalized}:00` : normalized
 }
 
 function sleep(ms) {
@@ -236,6 +237,38 @@ export default function SpeedPage({ user }) {
   const currentFloor = floors.find(
     floor => String(floor.id) === String(selectedFloor)
   )
+
+  const historyGroups = useMemo(() => {
+    const groups = new Map()
+
+    historyRows.forEach(row => {
+      const key = [
+        row.floor_id ?? row.floor_name,
+        row.check_date,
+        row.shift,
+      ].join('|')
+
+      if (!groups.has(key)) {
+        groups.set(key, {
+          floor_id: row.floor_id,
+          floor_name: row.floor_name,
+          check_date: row.check_date,
+          shift: row.shift,
+          inspector_name: row.inspector_name,
+          checks: [],
+        })
+      }
+
+      const group = groups.get(key)
+      group.checks.push({
+        ...row,
+        item_name: row.item_name,
+        input_type: row.input_type || row.configured_input_type || 'status',
+      })
+    })
+
+    return Array.from(groups.values())
+  }, [historyRows])
 
   // Preserve the existing Cambodia-time shift visibility.
   const shiftColumns = useMemo(() => {
@@ -873,15 +906,17 @@ export default function SpeedPage({ user }) {
         ],
       })
 
-      const blob = await Packer.toBlob(document)
+      const blob = await Packer.toBlob(docxDocument)
       const url = URL.createObjectURL(blob)
       const link = window.document.createElement('a')
 
       link.href = url
       link.download = `wifi-check-history-${todayStr()}.docx`
+      window.document.body.appendChild(link)
       link.click()
+      link.remove()
 
-      URL.revokeObjectURL(url)
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
       notifySuccess('Word file exported successfully.')
     } catch (e) {
       notifyError(e.message)
@@ -1658,6 +1693,58 @@ export default function SpeedPage({ user }) {
             </div>
           </div>
 
+          <div className="card mb-3">
+            <div className="card-header fw-semibold">
+              {t('Daily Check Reports')}
+            </div>
+
+            <div className="table-responsive">
+              <table className="table table-hover table-sm mb-0">
+                <thead>
+                  <tr>
+                    <th>{t('Date')}</th>
+                    <th>{t('Floor')}</th>
+                    <th>{t('Shift')}</th>
+                    <th>{t('Checklist Items')}</th>
+                    <th>{t('Inspector')}</th>
+                    <th>{t('Action')}</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {historyGroups.map((group, index) => (
+                    <tr key={`${group.floor_id}-${group.check_date}-${group.shift}-${index}`}>
+                      <td>{group.check_date}</td>
+                      <td>{group.floor_name || '-'}</td>
+                      <td>
+                        {t(SHIFTS.find(s => s.key === group.shift)?.en || group.shift)}
+                      </td>
+                      <td>{group.checks.length}</td>
+                      <td>{group.inspector_name || '-'}</td>
+                      <td>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-primary"
+                          onClick={() => setSelectedReport(group)}
+                        >
+                          {t('View Report')}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+
+                  {!historyGroups.length && (
+                    <tr>
+                      <td colSpan="6" className="text-center text-muted py-3">
+                        {t('No history found.')}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
           <div className="card">
             <div className="card-header fw-semibold">
               {t('Checklist Records')}
@@ -1762,49 +1849,57 @@ export default function SpeedPage({ user }) {
 
           <div className="card">
             <div className="card-header fw-semibold">
-              {t('Daily Check Reports')}
+              {t('Floors')}
             </div>
 
             <div className="table-responsive">
-              <table className="table table-hover table-sm mb-0">
+              <table className="table table-hover mb-0">
                 <thead>
                   <tr>
-                    <th>{t('Date')}</th>
-                    <th>{t('Floor')}</th>
-                    <th>{t('Shift')}</th>
-                    <th>{t('Checklist Items')}</th>
-                    <th>{t('Inspector')}</th>
+                    <th>{t('Floor Name')}</th>
+                    <th>{t('Status')}</th>
                     <th>{t('Action')}</th>
                   </tr>
                 </thead>
 
                 <tbody>
-                  {historyGroups.map((group, index) => (
-                    <tr key={`${group.floor_id}-${group.check_date}-${group.shift}-${index}`}>
-                      <td>{group.check_date}</td>
-                      <td>{group.floor_name || '-'}</td>
+                  {floors.map(floor => (
+                    <tr key={floor.id}>
+                      <td>{floor.name}</td>
                       <td>
-                        {t(SHIFTS.find(s => s.key === group.shift)?.en || group.shift)}
+                        {floor.is_active ? (
+                          <span className="badge bg-success">{t('Active')}</span>
+                        ) : (
+                          <span className="badge bg-secondary">{t('Disabled')}</span>
+                        )}
                       </td>
-                      <td>{group.checks.length}</td>
-                      <td>{group.inspector_name || '-'}</td>
-                      <td>
+                      <td className="text-nowrap">
                         <button
                           type="button"
-                          className="btn btn-sm btn-primary"
-                          onClick={() => setSelectedReport(group)}
+                          className="btn btn-sm btn-outline-primary me-1"
+                          onClick={() => editFloor(floor)}
                         >
-                          {t('View Report')}
+                          {t('Edit')}
+                        </button>
+                        <button
+                          type="button"
+                          className={`btn btn-sm ${
+                            floor.is_active
+                              ? 'btn-outline-danger'
+                              : 'btn-outline-success'
+                          }`}
+                          onClick={() => toggleFloor(floor)}
+                        >
+                          {t(floor.is_active ? 'Disable' : 'Enable')}
                         </button>
                       </td>
                     </tr>
-                    
                   ))}
 
-                  {!historyGroups.length && (
+                  {!floors.length && (
                     <tr>
-                      <td colSpan="6" className="text-center text-muted py-3">
-                        {t('No history found.')}
+                      <td colSpan="3" className="text-center text-muted py-3">
+                        {t('No floors found.')}
                       </td>
                     </tr>
                   )}
@@ -1812,12 +1907,6 @@ export default function SpeedPage({ user }) {
               </table>
             </div>
           </div>
-          {selectedReport && (
-        <WifiDailyCheckReport
-          log={selectedReport}
-          onClose={() => setSelectedReport(null)}
-        />
-      )}
         </>
       )}
 
@@ -2020,8 +2109,13 @@ export default function SpeedPage({ user }) {
           </div>
         </>
       )}
+
+      {selectedReport && (
+        <WifiDailyCheckReport
+          log={selectedReport}
+          onClose={() => setSelectedReport(null)}
+        />
+      )}
     </div>
-
-
   )
 }
