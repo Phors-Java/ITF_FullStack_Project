@@ -588,24 +588,10 @@ Route::middleware(['auth:sanctum', EnsureUserIsActive::class])->group(function (
         return ['message' => 'Deleted'];
     })->whereNumber('id');
 
-   Route::delete('v1/repairs/{ticket}', function (
-    Request $r,
-    \App\Modules\Repairs\Models\RepairTicket $ticket
-) use ($admin) {
-
-    $admin($r);
-
-    \App\Models\AuditLog::record(
-        'repair_deleted',
-        $r->user()->id,
-        $ticket,
-        $ticket->toArray()
-    );
-
-    $ticket->delete();
-
-    return ['message' => 'Deleted'];
-})->whereNumber('ticket');
+ Route::delete(
+    'v1/repairs/{ticket}',
+    [\App\Modules\Repairs\Controllers\RepairController::class, 'destroy']
+)->whereNumber('ticket');
 
     Route::post('v1/backups/{name}/restore', function (Request $r, string $name) use ($admin) {
         $admin($r);

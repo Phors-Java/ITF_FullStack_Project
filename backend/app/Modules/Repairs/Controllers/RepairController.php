@@ -6,10 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Modules\Repairs\Models\RepairTicket;
 use Cloudinary\Cloudinary;
+use GuzzleHttp\Client;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class RepairController extends Controller
 {
@@ -26,14 +29,21 @@ class RepairController extends Controller
         'received_at' => 'required|date',
     ];
 
-    private const DEFAULT_FACULTIES = ['FIT', 'FFL', 'FM'];
+    private const DEFAULT_FACULTIES = [
+        'FIT',
+        'FFL',
+        'FM',
+    ];
 
     private const DEFAULT_OFFICES = [
         'រដ្ឋបាល',
         'ផ្តល់ព័ត៌មាន',
         'សិក្សា',
         'ហិរញ្ញវត្ថុ',
-        'បណ្ណាល័យ/កាហ្វេ',
+        'បណ្ណាល័យ',
+        'បច្ចេកទេស',
+        'សន្តិសុខ',
+        'ឡាយកាហ្វេ',
     ];
 
     private function validationRules(): array
@@ -44,34 +54,90 @@ class RepairController extends Controller
     }
 
     /**
+     * Create Cloudinary client with SSL verification.
+     */
+    private function cloudinaryClient(): Cloudinary
+    {
+        $cloudinary = new Cloudinary();
+
+        // Windows local development CA bundle.
+        $caBundle = 'C:/PHP/extras/ssl/cacert.pem';
+
+        // Render/Linux uses the system CA certificates.
+        $verify = (
+            PHP_OS_FAMILY === 'Windows' &&
+            is_file($caBundle)
+        ) ? $caBundle : true;
+
+        $cloudinary->setHttpClient(
+            new Client([
+                'verify' => $verify,
+                'timeout' => 60,
+                'connect_timeout' => 15,
+            ])
+        );
+
+        return $cloudinary;
+    }
+
+    /**
      * Upload repair photo to Cloudinary.
      */
-    private function savePhoto(Request $request): ?string
+    private function savePhoto(Request $request): ?array
     {
         if (! $request->hasFile('photo')) {
             return null;
         }
 
-        $file = $request->file('photo');
+        try {
+            $file = $request->file('photo');
 
-        $cloudinary = new Cloudinary();
+            if (! $file->isValid()) {
+                throw new \RuntimeException('Uploaded file is invalid.');
+            }
 
-        $result = $cloudinary->uploadApi()->upload(
-            $file->getRealPath(),
-            [
-                'folder' => 'msm/repairs',
-                'resource_type' => 'image',
-            ]
-        );
+            $cloudinary = $this->cloudinaryClient();
 
-        return $result['secure_url'] ?? null;
+            $result = $cloudinary->uploadApi()->upload(
+                $file->getRealPath(),
+                [
+                    'folder' => 'msm/repairs',
+                    'resource_type' => 'image',
+                ]
+            );
+
+            if (
+                empty($result['secure_url']) ||
+                empty($result['public_id'])
+            ) {
+                throw new \RuntimeException(
+                    'Cloudinary did not return image information.'
+                );
+            }
+
+            return [
+                'secure_url' => $result['secure_url'],
+                'public_id' => $result['public_id'],
+            ];
+
+        } catch (\Throwable $e) {
+            Log::error(
+                'Repair photo upload failed: ' . $e->getMessage()
+            );
+
+            throw ValidationException::withMessages([
+                'photo' => 'Photo upload failed. Please try again.',
+            ]);
+        }
     }
 
     /**
      * Get Faculty and Office options.
      */
-    private function getOptionList(string $key, array $defaults): array
-    {
+    private function getOptionList(
+        string $key,
+        array $defaults
+    ): array {
         $value = DB::table('settings')
             ->where('key', $key)
             ->value('value');
@@ -86,7 +152,7 @@ class RepairController extends Controller
     }
 
     /**
-     * Public: Get Faculty and Office options for QR form.
+     * Public: Get options for QR form.
      */
     public function publicOptions()
     {
@@ -121,7 +187,13 @@ class RepairController extends Controller
         ]);
 
         // Validate Faculty.
-        if (in_array($data['requester_type'], ['student', 'lecturer'], true)) {
+        if (
+            in_array(
+                $data['requester_type'],
+                ['student', 'lecturer'],
+                true
+            )
+        ) {
             abort_unless(
                 in_array(
                     $data['faculty'],
@@ -152,12 +224,14 @@ class RepairController extends Controller
             );
         }
 
-        $photoPath = $this->savePhoto($request);
+        // Upload photo only once.
+        $photo = $this->savePhoto($request);
 
         unset($data['photo']);
 
-        if ($photoPath) {
-            $data['image_path'] = $photoPath;
+        if ($photo) {
+            $data['image_path'] = $photo['secure_url'];
+            $data['cloudinary_public_id'] = $photo['public_id'];
         }
 
         $ticket = RepairTicket::create($data + [
@@ -185,7 +259,10 @@ class RepairController extends Controller
      */
     public function savePublicOptions(Request $request)
     {
-        abort_unless($request->user()->hasRole('admin'), 403);
+        abort_unless(
+            $request->user()->hasRole('admin'),
+            403
+        );
 
         $data = $request->validate([
             'faculties' => 'required|array|min:1',
@@ -197,12 +274,20 @@ class RepairController extends Controller
         DB::transaction(function () use ($data) {
             DB::table('settings')->updateOrInsert(
                 ['key' => 'repair_faculties'],
-                ['value' => json_encode(array_values($data['faculties']))]
+                [
+                    'value' => json_encode(
+                        array_values($data['faculties'])
+                    ),
+                ]
             );
 
             DB::table('settings')->updateOrInsert(
                 ['key' => 'repair_offices'],
-                ['value' => json_encode(array_values($data['offices']))]
+                [
+                    'value' => json_encode(
+                        array_values($data['offices'])
+                    ),
+                ]
             );
         });
 
@@ -239,14 +324,18 @@ class RepairController extends Controller
             403
         );
 
-        $data = $request->validate($this->validationRules());
+        $data = $request->validate(
+            $this->validationRules()
+        );
 
-        $photoPath = $this->savePhoto($request);
+        // Upload photo only once.
+        $photo = $this->savePhoto($request);
 
         unset($data['photo']);
 
-        if ($photoPath) {
-            $data['image_path'] = $photoPath;
+        if ($photo) {
+            $data['image_path'] = $photo['secure_url'];
+            $data['cloudinary_public_id'] = $photo['public_id'];
         }
 
         $ticket = RepairTicket::create(
@@ -269,28 +358,31 @@ class RepairController extends Controller
     /**
      * Update repair ticket.
      */
-    public function update(Request $request, RepairTicket $ticket)
-    {
+    public function update(
+        Request $request,
+        RepairTicket $ticket
+    ) {
         abort_unless(
             $request->user()->hasPermission('repairs.update'),
             403
         );
 
         $oldPhotoPath = $ticket->image_path;
+        $oldPublicId = $ticket->cloudinary_public_id;
 
-        $data = $request->validate($this->validationRules());
+        $data = $request->validate(
+            $this->validationRules()
+        );
 
-        // Upload new photo if provided.
-        $newPhotoPath = $this->savePhoto($request);
+        $newPhoto = $this->savePhoto($request);
 
         unset($data['photo']);
 
-        // Save new Cloudinary URL to database.
-        if ($newPhotoPath) {
-            $data['image_path'] = $newPhotoPath;
+        if ($newPhoto) {
+            $data['image_path'] = $newPhoto['secure_url'];
+            $data['cloudinary_public_id'] = $newPhoto['public_id'];
         }
 
-        // Update repair and record audit log.
         $updatedTicket = $this->mark(
             $request,
             $ticket,
@@ -298,16 +390,19 @@ class RepairController extends Controller
             'repair_updated'
         );
 
-        // Delete old local photo only after successful update.
-        if (
-            $newPhotoPath &&
-            $oldPhotoPath &&
-            ! Str::startsWith(
-                $oldPhotoPath,
-                ['https://', 'http://']
-            )
-        ) {
-            Storage::disk('local')->delete($oldPhotoPath);
+        // Delete old image only after the new image is saved.
+        if ($newPhoto) {
+            if ($oldPublicId) {
+                $this->deleteCloudinaryPhoto($oldPublicId);
+            } elseif (
+                $oldPhotoPath &&
+                ! Str::startsWith(
+                    $oldPhotoPath,
+                    ['https://', 'http://']
+                )
+            ) {
+                Storage::disk('local')->delete($oldPhotoPath);
+            }
         }
 
         return $updatedTicket;
@@ -316,8 +411,10 @@ class RepairController extends Controller
     /**
      * Mark repair as completed.
      */
-    public function complete(Request $request, RepairTicket $ticket)
-    {
+    public function complete(
+        Request $request,
+        RepairTicket $ticket
+    ) {
         return $this->mark(
             $request,
             $ticket,
@@ -332,8 +429,10 @@ class RepairController extends Controller
     /**
      * Mark repair as returned.
      */
-    public function giveBack(Request $request, RepairTicket $ticket)
-    {
+    public function giveBack(
+        Request $request,
+        RepairTicket $ticket
+    ) {
         abort_unless(
             $ticket->status === 'completed',
             422,
@@ -353,16 +452,21 @@ class RepairController extends Controller
     /**
      * Display repair photo.
      */
-    public function photo(Request $request, RepairTicket $ticket)
-    {
+    public function photo(
+        Request $request,
+        RepairTicket $ticket
+    ) {
         abort_unless(
             $request->user()->hasPermission('repairs.view'),
             403
         );
 
-        abort_unless($ticket->image_path, 404);
+        abort_unless(
+            $ticket->image_path,
+            404
+        );
 
-        // New Cloudinary photos.
+        // Cloudinary photos.
         if (
             Str::startsWith(
                 $ticket->image_path,
@@ -397,7 +501,9 @@ class RepairController extends Controller
             403
         );
 
-        $old = $ticket->only(array_keys($changes));
+        $old = $ticket->only(
+            array_keys($changes)
+        );
 
         $ticket->update($changes);
 
@@ -410,5 +516,75 @@ class RepairController extends Controller
         );
 
         return $ticket->fresh();
+    }
+
+    /**
+     * Delete Cloudinary photo safely.
+     */
+    private function deleteCloudinaryPhoto(
+        ?string $publicId
+    ): void {
+        if (! $publicId) {
+            return;
+        }
+
+        // Only delete images inside MSM repairs folder.
+        if (! Str::startsWith($publicId, 'msm/repairs/')) {
+            Log::warning(
+                'Skipped deleting Cloudinary image outside MSM repairs folder.',
+                ['public_id' => $publicId]
+            );
+
+            return;
+        }
+
+        try {
+            $cloudinary = $this->cloudinaryClient();
+
+            $cloudinary->uploadApi()->destroy(
+                $publicId,
+                [
+                    'resource_type' => 'image',
+                ]
+            );
+
+        } catch (\Throwable $e) {
+            Log::error(
+                'Cloudinary photo deletion failed: ' . $e->getMessage(),
+                ['public_id' => $publicId]
+            );
+        }
+    }
+
+    /**
+     * Delete repair ticket.
+     */
+    public function destroy(
+        Request $request,
+        RepairTicket $ticket
+    ) {
+        abort_unless(
+            $request->user()->hasRole('admin'),
+            403
+        );
+
+        AuditLog::record(
+            'repair_deleted',
+            $request->user()->id,
+            $ticket,
+            $ticket->toArray()
+        );
+
+        $publicId = $ticket->cloudinary_public_id;
+
+        $ticket->delete();
+
+        if ($publicId) {
+            $this->deleteCloudinaryPhoto($publicId);
+        }
+
+        return [
+            'message' => 'Deleted',
+        ];
     }
 }

@@ -244,7 +244,8 @@ export default function RepairAdminPage() {
             border: 0 !important;
           }
         }
-      `}</style>
+      `}
+      </style>
     </div>
   )
 }
