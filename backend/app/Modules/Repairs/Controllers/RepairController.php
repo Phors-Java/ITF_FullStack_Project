@@ -5,6 +5,7 @@ namespace App\Modules\Repairs\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Modules\Repairs\Models\RepairTicket;
+use App\Modules\Repairs\Services\RepairTelegramService;
 use Cloudinary\Cloudinary;
 use GuzzleHttp\Client;
 use Illuminate\Http\Request;
@@ -171,7 +172,10 @@ class RepairController extends Controller
     /**
      * Public: Submit repair request without login.
      */
-    public function publicStore(Request $request)
+    public function publicStore(
+    Request $request,
+    RepairTelegramService $telegram
+)
     {
         $data = $request->validate([
             'requester_type' => 'required|in:staff,lecturer,student',
@@ -247,7 +251,14 @@ class RepairController extends Controller
             null,
             $ticket->toArray()
         );
-
+try {
+    $telegram->notifyNewRequest($ticket, 'QR Code');
+} catch (\Throwable $e) {
+    Log::warning(
+        'Repair Telegram notification failed.',
+        ['ticket_id' => $ticket->id]
+    );
+}
         return response()->json([
             'message' => 'Repair request submitted successfully.',
             'ticket_id' => $ticket->id,
@@ -317,7 +328,10 @@ class RepairController extends Controller
     /**
      * Create repair ticket.
      */
-    public function store(Request $request)
+   public function store(
+    Request $request,
+    RepairTelegramService $telegram
+)
     {
         abort_unless(
             $request->user()->hasPermission('repairs.create'),
@@ -351,7 +365,14 @@ class RepairController extends Controller
             null,
             $ticket->toArray()
         );
-
+try {
+    $telegram->notifyNewRequest($ticket, 'Manual');
+} catch (\Throwable $e) {
+    Log::warning(
+        'Repair Telegram notification failed.',
+        ['ticket_id' => $ticket->id]
+    );
+}
         return response()->json($ticket, 201);
     }
 
