@@ -120,7 +120,6 @@ class RepairController extends Controller
                 'secure_url' => $result['secure_url'],
                 'public_id' => $result['public_id'],
             ];
-
         } catch (\Throwable $e) {
             Log::error(
                 'Repair photo upload failed: ' . $e->getMessage()
@@ -135,10 +134,8 @@ class RepairController extends Controller
     /**
      * Get Faculty and Office options.
      */
-    private function getOptionList(
-        string $key,
-        array $defaults
-    ): array {
+    private function getOptionList(string $key, array $defaults): array
+    {
         $value = DB::table('settings')
             ->where('key', $key)
             ->value('value');
@@ -173,10 +170,9 @@ class RepairController extends Controller
      * Public: Submit repair request without login.
      */
     public function publicStore(
-    Request $request,
-    RepairTelegramService $telegram
-)
-    {
+        Request $request,
+        RepairTelegramService $telegram
+    ) {
         $data = $request->validate([
             'requester_type' => 'required|in:staff,lecturer,student',
             'requester_name' => 'required|string|max:255',
@@ -191,13 +187,7 @@ class RepairController extends Controller
         ]);
 
         // Validate Faculty.
-        if (
-            in_array(
-                $data['requester_type'],
-                ['student', 'lecturer'],
-                true
-            )
-        ) {
+        if (in_array($data['requester_type'], ['student', 'lecturer'], true)) {
             abort_unless(
                 in_array(
                     $data['faculty'],
@@ -251,14 +241,17 @@ class RepairController extends Controller
             null,
             $ticket->toArray()
         );
-try {
-    $telegram->notifyNewRequest($ticket, 'QR Code');
-} catch (\Throwable $e) {
-    Log::warning(
-        'Repair Telegram notification failed.',
-        ['ticket_id' => $ticket->id]
-    );
-}
+
+        // Telegram failure must not prevent the QR request from being saved.
+        try {
+            $telegram->notifyNewRequest($ticket, 'QR Code');
+        } catch (\Throwable $e) {
+            Log::warning(
+                'Repair Telegram notification failed.',
+                ['ticket_id' => $ticket->id]
+            );
+        }
+
         return response()->json([
             'message' => 'Repair request submitted successfully.',
             'ticket_id' => $ticket->id,
@@ -287,7 +280,8 @@ try {
                 ['key' => 'repair_faculties'],
                 [
                     'value' => json_encode(
-                        array_values($data['faculties'])
+                        array_values($data['faculties']),
+                        JSON_UNESCAPED_UNICODE
                     ),
                 ]
             );
@@ -296,7 +290,8 @@ try {
                 ['key' => 'repair_offices'],
                 [
                     'value' => json_encode(
-                        array_values($data['offices'])
+                        array_values($data['offices']),
+                        JSON_UNESCAPED_UNICODE
                     ),
                 ]
             );
@@ -326,13 +321,87 @@ try {
     }
 
     /**
-     * Create repair ticket.
+     * Repair Report.
+     *
+     * GET /api/v1/repairs/report
      */
-   public function store(
-    Request $request,
-    RepairTelegramService $telegram
-)
+    public function report(Request $request)
     {
+        abort_unless(
+            $request->user()->hasPermission('repairs.view'),
+            403
+        );
+
+        $filters = $request->validate([
+            'from' => 'nullable|date',
+            'to' => 'nullable|date|after_or_equal:from',
+            'requester_type' => 'nullable|in:staff,lecturer,student',
+        ]);
+
+        $query = RepairTicket::query()
+            ->when(
+                $filters['from'] ?? null,
+                fn ($q, $date) => $q->whereDate('received_at', '>=', $date)
+            )
+            ->when(
+                $filters['to'] ?? null,
+                fn ($q, $date) => $q->whereDate('received_at', '<=', $date)
+            )
+            ->when(
+                $filters['requester_type'] ?? null,
+                fn ($q, $type) => $q->where('requester_type', $type)
+            );
+
+        $tickets = $query
+            ->orderBy('requester_type')
+            ->orderBy('received_at')
+            ->get([
+                'id',
+                'requester_type',
+                'requester_name',
+                'gender',
+                'department',
+                'faculty',
+                'academic_year',
+                'room',
+                'item_name',
+                'issue',
+                'status',
+                'received_at',
+                'completed_at',
+                'returned_at',
+            ]);
+
+        $summary = [
+            'total' => $tickets->count(),
+            'staff' => $tickets->where('requester_type', 'staff')->count(),
+            'lecturer' => $tickets->where('requester_type', 'lecturer')->count(),
+            'student' => $tickets->where('requester_type', 'student')->count(),
+            'pending' => $tickets->where('status', 'pending')->count(),
+            'in_progress' => $tickets->where('status', 'in_progress')->count(),
+            'completed' => $tickets->where('status', 'completed')->count(),
+            'returned' => $tickets->where('status', 'returned')->count(),
+        ];
+
+        return response()->json([
+            'school_year' => $request->query('school_year', '2025-2026'),
+            'filters' => $filters,
+            'summary' => $summary,
+            'groups' => [
+                'staff' => $tickets->where('requester_type', 'staff')->values(),
+                'lecturer' => $tickets->where('requester_type', 'lecturer')->values(),
+                'student' => $tickets->where('requester_type', 'student')->values(),
+            ],
+        ]);
+    }
+
+    /**
+     * Create repair ticket manually.
+     */
+    public function store(
+        Request $request,
+        RepairTelegramService $telegram
+    ) {
         abort_unless(
             $request->user()->hasPermission('repairs.create'),
             403
@@ -355,6 +424,7 @@ try {
         $ticket = RepairTicket::create(
             $data + [
                 'technician_id' => $request->user()->id,
+                'status' => 'pending',
             ]
         );
 
@@ -365,24 +435,25 @@ try {
             null,
             $ticket->toArray()
         );
-try {
-    $telegram->notifyNewRequest($ticket, 'Manual');
-} catch (\Throwable $e) {
-    Log::warning(
-        'Repair Telegram notification failed.',
-        ['ticket_id' => $ticket->id]
-    );
-}
+
+        // Telegram failure must not prevent the manual ticket from being saved.
+        try {
+            $telegram->notifyNewRequest($ticket, 'Manual');
+        } catch (\Throwable $e) {
+            Log::warning(
+                'Repair Telegram notification failed.',
+                ['ticket_id' => $ticket->id]
+            );
+        }
+
         return response()->json($ticket, 201);
     }
 
     /**
      * Update repair ticket.
      */
-    public function update(
-        Request $request,
-        RepairTicket $ticket
-    ) {
+    public function update(Request $request, RepairTicket $ticket)
+    {
         abort_unless(
             $request->user()->hasPermission('repairs.update'),
             403
@@ -430,12 +501,47 @@ try {
     }
 
     /**
-     * Mark repair as completed.
+     * Start repairing a pending ticket.
      */
-    public function complete(
-        Request $request,
-        RepairTicket $ticket
-    ) {
+    public function start(Request $request, RepairTicket $ticket)
+    {
+        abort_unless(
+            $request->user()->hasPermission('repairs.update'),
+            403
+        );
+
+        abort_unless(
+            $ticket->status === 'pending',
+            422,
+            'Only pending repairs can be started.'
+        );
+
+        return $this->mark(
+            $request,
+            $ticket,
+            [
+                'status' => 'in_progress',
+            ],
+            'repair_started'
+        );
+    }
+
+    /**
+     * Mark an in-progress repair as completed.
+     */
+    public function complete(Request $request, RepairTicket $ticket)
+    {
+        abort_unless(
+            $request->user()->hasPermission('repairs.update'),
+            403
+        );
+
+        abort_unless(
+            $ticket->status === 'in_progress',
+            422,
+            'Only repairs in progress can be completed.'
+        );
+
         return $this->mark(
             $request,
             $ticket,
@@ -448,22 +554,33 @@ try {
     }
 
     /**
-     * Mark repair as returned.
+     * Mark a completed repair as returned.
+     * Available for Student, Lecturer and Staff tickets.
      */
-    public function giveBack(
-        Request $request,
-        RepairTicket $ticket
-    ) {
+    public function giveBack(Request $request, RepairTicket $ticket)
+    {
+        abort_unless(
+            $request->user()->hasPermission('repairs.update'),
+            403
+        );
+
         abort_unless(
             $ticket->status === 'completed',
             422,
-            'Repair is not completed yet'
+            'Repair is not completed yet.'
+        );
+
+        abort_if(
+            $ticket->returned_at !== null,
+            422,
+            'This repair has already been returned.'
         );
 
         return $this->mark(
             $request,
             $ticket,
             [
+                'status' => 'returned',
                 'returned_at' => now('Asia/Phnom_Penh')->toDateString(),
             ],
             'repair_returned'
@@ -473,10 +590,8 @@ try {
     /**
      * Display repair photo.
      */
-    public function photo(
-        Request $request,
-        RepairTicket $ticket
-    ) {
+    public function photo(Request $request, RepairTicket $ticket)
+    {
         abort_unless(
             $request->user()->hasPermission('repairs.view'),
             403
@@ -488,12 +603,7 @@ try {
         );
 
         // Cloudinary photos.
-        if (
-            Str::startsWith(
-                $ticket->image_path,
-                ['https://', 'http://']
-            )
-        ) {
+        if (Str::startsWith($ticket->image_path, ['https://', 'http://'])) {
             return redirect()->away($ticket->image_path);
         }
 
@@ -542,9 +652,8 @@ try {
     /**
      * Delete Cloudinary photo safely.
      */
-    private function deleteCloudinaryPhoto(
-        ?string $publicId
-    ): void {
+    private function deleteCloudinaryPhoto(?string $publicId): void
+    {
         if (! $publicId) {
             return;
         }
@@ -568,7 +677,6 @@ try {
                     'resource_type' => 'image',
                 ]
             );
-
         } catch (\Throwable $e) {
             Log::error(
                 'Cloudinary photo deletion failed: ' . $e->getMessage(),
@@ -580,10 +688,8 @@ try {
     /**
      * Delete repair ticket.
      */
-    public function destroy(
-        Request $request,
-        RepairTicket $ticket
-    ) {
+    public function destroy(Request $request, RepairTicket $ticket)
+    {
         abort_unless(
             $request->user()->hasRole('admin'),
             403

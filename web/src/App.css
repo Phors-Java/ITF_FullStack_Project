@@ -1,3 +1,4 @@
+
 .counter {
   font-size: 16px;
   padding: 5px 10px;
@@ -11,6 +12,7 @@
   &:hover {
     border-color: var(--accent-border);
   }
+
   &:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
@@ -78,6 +80,7 @@
   & > div {
     flex: 1 1 0;
     padding: 32px;
+
     @media (max-width: 1024px) {
       padding: 24px 20px;
     }
@@ -130,6 +133,7 @@
     &:hover {
       box-shadow: var(--shadow);
     }
+
     .button-icon {
       height: 18px;
       width: 18px;
@@ -156,6 +160,7 @@
 #spacer {
   height: 88px;
   border-top: 1px solid var(--border);
+
   @media (max-width: 1024px) {
     height: 48px;
   }
@@ -177,8 +182,276 @@
     left: 0;
     border-left-color: var(--border);
   }
+
   &::after {
     right: 0;
     border-right-color: var(--border);
+  }
+}
+
+/* =========================================
+   MSM LANGUAGE DROPDOWN
+   Khmer 🇰🇭 / English 🇬🇧
+   Dynamic Branding + Light / Dark
+========================================= */
+
+.language-dropdown {
+  position: relative;
+}
+
+.language-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--brand, #0d6efd);
+  border-radius: 10px;
+  color: var(--brand, #0d6efd);
+  background: transparent;
+  cursor: pointer;
+  transition: all .2s ease;
+}
+
+.language-switch:hover,
+.language-switch:focus {
+  color: #fff;
+  background: var(--brand, #0d6efd);
+  border-color: var(--brand, #0d6efd);
+}
+
+.language-switch:focus-visible {
+  outline: 2px solid var(--brand, #0d6efd);
+  outline-offset: 3px;
+}
+
+.language-menu {
+  min-width: 155px;
+  padding: 6px;
+  margin-top: 8px !important;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 12px;
+  background: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, .12);
+  animation: languageDropdown .18s ease;
+}
+
+.language-menu .dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: var(--bs-body-color);
+  background: transparent;
+  transition: all .2s ease;
+}
+
+.language-menu .dropdown-item:hover {
+  color: var(--brand, #0d6efd);
+  background: color-mix(
+    in srgb,
+    var(--brand, #0d6efd) 12%,
+    transparent
+  );
+}
+
+.language-menu .dropdown-item.active {
+  color: var(--brand, #0d6efd);
+  background: color-mix(
+    in srgb,
+    var(--brand, #0d6efd) 14%,
+    transparent
+  );
+}
+
+@keyframes languageDropdown {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+
+/* =========================================
+   MSM MODERN LANGUAGE DROPDOWN
+   Flag + Glassmorphism + Dynamic Branding
+========================================= */
+
+.language-dropdown {
+  position: relative;
+}
+
+/* Main Button */
+.language-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 40px;
+  padding: 7px 13px;
+  border: 1px solid color-mix(
+    in srgb,
+    var(--brand, #0d6efd) 35%,
+    var(--bs-border-color)
+  );
+  border-radius: 12px;
+  color: var(--bs-body-color);
+  background: var(--bs-body-bg);
+  cursor: pointer;
+  transition: all .25s ease;
+}
+
+.language-switch:hover,
+.language-switch[aria-expanded="true"] {
+  color: var(--brand, #0d6efd);
+  border-color: var(--brand, #0d6efd);
+  background: color-mix(
+    in srgb,
+    var(--brand, #0d6efd) 9%,
+    var(--bs-body-bg)
+  );
+  box-shadow: 0 4px 14px color-mix(
+    in srgb,
+    var(--brand, #0d6efd) 18%,
+    transparent
+  );
+}
+
+.language-flag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 25px;
+  height: 22px;
+  font-size: 19px;
+  line-height: 1;
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.language-current {
+  white-space: nowrap;
+}
+
+.language-chevron {
+  font-size: 11px;
+  transition: transform .25s ease;
+}
+
+.language-switch[aria-expanded="true"] .language-chevron {
+  transform: rotate(180deg);
+}
+
+/* Dropdown Panel */
+.language-menu {
+  min-width: 205px;
+  margin-top: 10px !important;
+  padding: 7px;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 15px;
+  background: color-mix(
+    in srgb,
+    var(--bs-body-bg) 92%,
+    transparent
+  );
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 12px 35px rgba(0, 0, 0, .14);
+  animation: languageMenuShow .2s ease;
+}
+
+/* Options */
+.language-menu .dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  margin: 2px 0;
+  border-radius: 10px;
+  color: var(--bs-body-color);
+  background: transparent;
+  transition: all .2s ease;
+}
+
+.language-menu .dropdown-item:hover {
+  color: var(--brand, #0d6efd);
+  background: color-mix(
+    in srgb,
+    var(--brand, #0d6efd) 10%,
+    transparent
+  );
+  transform: translateX(2px);
+}
+
+/* Selected Language */
+.language-menu .dropdown-item.active {
+  color: var(--brand, #0d6efd);
+  background: color-mix(
+    in srgb,
+    var(--brand, #0d6efd) 13%,
+    transparent
+  );
+}
+
+.language-option-flag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 35px;
+  height: 35px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background: var(--bs-tertiary-bg);
+  font-size: 23px;
+}
+
+.language-option-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 2px;
+}
+
+.language-option-text strong {
+  color: inherit;
+}
+
+.language-option-text small {
+  color: var(--bs-secondary-color);
+}
+
+.language-check {
+  color: var(--brand, #0d6efd);
+  font-size: 17px;
+}
+
+/* Animation */
+@keyframes languageMenuShow {
+  from {
+    opacity: 0;
+    transform: translateY(-7px) scale(.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Mobile */
+@media (max-width: 576px) {
+  .language-switch {
+    gap: 6px;
+    padding: 7px 9px;
+  }
+
+  .language-menu {
+    min-width: 190px;
   }
 }

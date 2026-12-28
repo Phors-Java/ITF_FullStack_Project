@@ -1,17 +1,38 @@
-/* =========================================
+
+/* =========================================================
    MSM - REPAIR MANAGEMENT
-   Modern gradient dashboard, filters and views
-========================================= */
+   Modern Glassmorphism + Gradient Dashboard
+   Light Mode / Dark Mode / Responsive / Print
+   Font: Kantumruy Pro + Inter
+========================================================= */
+
+/* =========================================================
+   1. THEME VARIABLES & PAGE
+========================================================= */
 
 .repairs-page {
   --repair-primary: #2563eb;
   --repair-primary-dark: #173f8a;
-  --repair-border: #e4eaf3;
+  --repair-cyan: #0891b2;
+  --repair-border: rgba(203, 213, 225, 0.58);
   --repair-muted: #64748b;
   --repair-text: #17243b;
+
+  --repair-glass-bg: rgba(255, 255, 255, 0.68);
+  --repair-glass-bg-strong: rgba(255, 255, 255, 0.82);
+  --repair-glass-border: rgba(255, 255, 255, 0.76);
+  --repair-glass-shadow:
+    0 12px 35px rgba(31, 65, 115, 0.075),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+
   color: var(--repair-text);
-  padding-bottom: 30px;
+  padding-bottom: 88px;
+  font-family: "Kantumruy Pro", "Inter", "Segoe UI", sans-serif;
 }
+
+/* =========================================================
+   2. HEADER / HERO
+========================================================= */
 
 .repairs-page .repair-header {
   display: flex;
@@ -25,11 +46,41 @@
   position: relative;
   overflow: hidden;
   padding: 25px 28px;
-  border: 0;
-  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 20px;
   color: #fff;
-  background: linear-gradient(120deg, #102b55 0%, #174b91 54%, #1686a5 100%);
-  box-shadow: 0 12px 28px rgb(22 65 125 / 17%);
+  background:
+    radial-gradient(
+      circle at 85% 5%,
+      rgba(103, 232, 249, 0.22),
+      transparent 32%
+    ),
+    linear-gradient(
+      120deg,
+      rgba(16, 43, 85, 0.96) 0%,
+      rgba(23, 75, 145, 0.92) 54%,
+      rgba(22, 134, 165, 0.88) 100%
+    );
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  box-shadow:
+    0 16px 40px rgba(22, 65, 125, 0.17),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.repairs-page .repair-hero::before {
+  position: absolute;
+  content: "";
+  width: 260px;
+  height: 260px;
+  right: -65px;
+  bottom: -190px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 25px rgba(255, 255, 255, 0.045),
+    0 0 0 55px rgba(255, 255, 255, 0.035);
+  pointer-events: none;
 }
 
 .repairs-page .repair-hero::after {
@@ -39,13 +90,19 @@
   height: 230px;
   right: 12%;
   top: -145px;
-  border: 1px solid rgb(255 255 255 / 16%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 50%;
-  box-shadow: 0 0 0 24px rgb(255 255 255 / 5%), 0 0 0 50px rgb(255 255 255 / 4%);
+  box-shadow:
+    0 0 0 24px rgba(255, 255, 255, 0.05),
+    0 0 0 50px rgba(255, 255, 255, 0.04);
   pointer-events: none;
 }
 
-.repairs-page .repair-hero > * { position: relative; z-index: 1; }
+.repairs-page .repair-hero > * {
+  position: relative;
+  z-index: 1;
+}
+
 .repairs-page .repair-eyebrow,
 .repairs-page .repair-section-kicker {
   display: inline-block;
@@ -55,61 +112,150 @@
   font-weight: 800;
   letter-spacing: 1.15px;
 }
-.repairs-page .repair-hero .repair-eyebrow { color: #93c5fd; }
+
+.repairs-page .repair-hero .repair-eyebrow {
+  color: #93c5fd;
+}
+
 .repairs-page .repair-page-title {
   margin: 0;
   color: #fff;
+  font-family: "Kantumruy Pro", "Inter", sans-serif;
   font-size: clamp(21px, 3vw, 28px);
   font-weight: 800;
-  letter-spacing: -0.4px;
+  letter-spacing: 0;
+  line-height: 1.5;
 }
-.repairs-page .repair-page-subtitle { margin: 7px 0 0; color: rgb(235 245 255 / 82%); font-size: 13px; }
+
+.repairs-page .repair-page-subtitle {
+  margin: 7px 0 0;
+  color: rgba(235, 245, 255, 0.82);
+  font-size: 13px;
+}
+
 .repairs-page .repair-header-count {
   display: flex;
   min-width: 125px;
   flex-direction: column;
   align-items: flex-end;
-  padding: 10px 16px;
-  border: 1px solid rgb(255 255 255 / 22%);
-  border-radius: 13px;
-  background: rgb(255 255 255 / 11%);
-  backdrop-filter: blur(8px);
+  padding: 11px 17px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
 }
-.repairs-page .repair-count-label { color: rgb(235 245 255 / 80%); font-size: 11px; }
-.repairs-page .repair-header-count strong { color: #fff; font-size: 27px; line-height: 1.2; }
-.repairs-page .repair-alert { border-radius: 12px; }
 
-/* =========================================
-   Modern Add / Edit Repair Form
-========================================= */
+.repairs-page .repair-count-label {
+  color: rgba(235, 245, 255, 0.8);
+  font-size: 11px;
+}
+
+.repairs-page .repair-header-count strong {
+  color: #fff;
+  font-size: 27px;
+  line-height: 1.3;
+  font-weight: 800;
+}
+
+.repairs-page .repair-alert {
+  border-radius: 12px;
+}
+
+/* =========================================================
+   3. HERO ACTIONS / ADD BUTTON
+========================================================= */
+
+.repairs-page .repair-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.repairs-page .repair-add-ticket-btn {
+  min-height: 44px;
+  padding: 10px 17px;
+  border: 1px solid rgba(255, 255, 255, 0.68);
+  border-radius: 11px;
+  color: #12345f;
+  background: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.96),
+    rgba(234, 245, 255, 0.88) 55%,
+    rgba(224, 247, 250, 0.86)
+  );
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 7px 18px rgba(3, 21, 51, 0.18);
+  font-size: 12px;
+  font-weight: 800;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.repairs-page .repair-add-ticket-btn:hover {
+  color: #0f3464;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgba(3, 21, 51, 0.22);
+}
+
+/* =========================================================
+   4. GLASS FORM
+========================================================= */
+
 .repairs-page .repair-form {
   position: relative;
   overflow: hidden;
   margin: 0 0 25px;
-  border: 1px solid #dfe8f5;
+  border: 1px solid var(--repair-glass-border);
   border-radius: 19px;
-  background: #fff;
-  box-shadow: 0 12px 32px rgb(15 40 80 / 7%);
+  background: var(--repair-glass-bg);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  box-shadow: var(--repair-glass-shadow);
 }
+
 .repairs-page .repair-form::before {
   position: absolute;
   top: 0;
   right: 0;
   left: 0;
   height: 4px;
-  background: linear-gradient(90deg, #1d4ed8 0%, #0e7490 52%, #38bdf8 100%);
+  background: linear-gradient(
+    90deg,
+    #1d4ed8 0%,
+    #0e7490 52%,
+    #38bdf8 100%
+  );
   content: "";
 }
+
 .repairs-page .repair-form-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 18px;
   padding: 22px 24px;
-  border-bottom: 1px solid #edf2f8;
-  background: linear-gradient(110deg, #f8fbff 0%, #f1f7ff 54%, #f1fbfd 100%);
+  border-bottom: 1px solid rgba(203, 213, 225, 0.35);
+  background: linear-gradient(
+    110deg,
+    rgba(248, 251, 255, 0.82),
+    rgba(241, 247, 255, 0.66) 54%,
+    rgba(241, 251, 253, 0.68)
+  );
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
-.repairs-page .repair-form-title-wrap { display: flex; align-items: center; gap: 14px; min-width: 0; }
+
+.repairs-page .repair-form-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
 .repairs-page .repair-form-main-icon {
   display: grid;
   flex: 0 0 48px;
@@ -119,15 +265,43 @@
   border-radius: 15px;
   color: #fff;
   background: linear-gradient(135deg, #1d4ed8, #0e7490);
-  box-shadow: 0 7px 16px rgb(37 99 235 / 23%);
+  box-shadow: 0 7px 16px rgba(37, 99, 235, 0.23);
   font-size: 21px;
 }
-.repairs-page .repair-form-title { margin: 0; color: #172b4d; font-size: 18px; font-weight: 800; }
-.repairs-page .repair-form-subtitle { margin: 5px 0 0; color: #718096; font-size: 11px; }
-.repairs-page .repair-form-header-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
-.repairs-page .repair-form-required-note { color: #7b8798; font-size: 10px; white-space: nowrap; }
+
+.repairs-page .repair-form-title {
+  margin: 0;
+  color: #172b4d;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.repairs-page .repair-form-subtitle {
+  margin: 5px 0 0;
+  color: #718096;
+  font-size: 11px;
+}
+
+.repairs-page .repair-form-header-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.repairs-page .repair-form-required-note {
+  color: #7b8798;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
 .repairs-page .repair-form-required-note span,
-.repairs-page .repair-required-mark { color: #dc3545; font-weight: 900; }
+.repairs-page .repair-required-mark {
+  color: #dc3545;
+  font-weight: 900;
+}
+
 .repairs-page .repair-edit-id {
   display: inline-flex;
   align-items: center;
@@ -137,14 +311,32 @@
   border: 1px solid #d7e7ff;
   border-radius: 30px;
   color: #1d4ed8;
-  background: #edf5ff;
+  background: rgba(237, 245, 255, 0.82);
   font-size: 11px;
   font-weight: 800;
 }
-.repairs-page .repair-form-body { padding: 7px 24px 20px; }
-.repairs-page .repair-form-section { padding: 19px 0 21px; border-bottom: 1px solid #edf1f7; }
-.repairs-page .repair-form-section:last-child { padding-bottom: 5px; border-bottom: 0; }
-.repairs-page .repair-form-section-title { display: flex; align-items: flex-start; gap: 11px; margin-bottom: 17px; }
+
+.repairs-page .repair-form-body {
+  padding: 7px 24px 20px;
+}
+
+.repairs-page .repair-form-section {
+  padding: 19px 0 21px;
+  border-bottom: 1px solid rgba(203, 213, 225, 0.38);
+}
+
+.repairs-page .repair-form-section:last-child {
+  padding-bottom: 5px;
+  border-bottom: 0;
+}
+
+.repairs-page .repair-form-section-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin-bottom: 17px;
+}
+
 .repairs-page .repair-form-step {
   display: inline-grid;
   flex: 0 0 29px;
@@ -158,102 +350,409 @@
   font-size: 10px;
   font-weight: 900;
 }
-.repairs-page .repair-form-section-title h6 { margin: 1px 0 4px; color: #263b59; font-size: 13px; font-weight: 800; }
-.repairs-page .repair-form-section-title p { margin: 0; color: #8491a5; font-size: 10px; }
-.repairs-page .repair-form-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 15px 16px; }
-.repairs-page .repair-form-field { min-width: 0; }
-.repairs-page .repair-col-4 { grid-column: span 4; }
-.repairs-page .repair-col-6 { grid-column: span 6; }
-.repairs-page .repair-col-8 { grid-column: span 8; }
-.repairs-page .repair-col-12 { grid-column: span 12; }
-.repairs-page .repair-field-label { display: flex; align-items: center; gap: 7px; margin-bottom: 7px; color: #475569; font-size: 11px; font-weight: 800; }
-.repairs-page .repair-field-icon { display: inline-grid; width: 22px; height: 22px; place-items: center; border-radius: 7px; color: #2870c8; background: #eff6ff; font-size: 11px; }
+
+.repairs-page .repair-form-section-title h6 {
+  margin: 1px 0 4px;
+  color: #263b59;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.repairs-page .repair-form-section-title p {
+  margin: 0;
+  color: #8491a5;
+  font-size: 10px;
+}
+
+.repairs-page .repair-form-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 15px 16px;
+}
+
+.repairs-page .repair-form-field {
+  min-width: 0;
+}
+
+.repairs-page .repair-col-4 {
+  grid-column: span 4;
+}
+
+.repairs-page .repair-col-6 {
+  grid-column: span 6;
+}
+
+.repairs-page .repair-col-8 {
+  grid-column: span 8;
+}
+
+.repairs-page .repair-col-12 {
+  grid-column: span 12;
+}
+
+/* =========================================================
+   5. FORM INPUTS
+========================================================= */
+
+.repairs-page .repair-field-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 7px;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.repairs-page .repair-field-icon {
+  display: inline-grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 7px;
+  color: #2870c8;
+  background: rgba(239, 246, 255, 0.9);
+  font-size: 11px;
+}
+
 .repairs-page .repair-field-control {
   width: 100%;
   min-height: 43px;
-  border: 1px solid #dfe7f1;
+  border: 1px solid rgba(203, 213, 225, 0.72);
   border-radius: 10px;
   color: #25364f;
-  background-color: #fff;
+  background-color: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-family: inherit;
   font-size: 12px;
-  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    background 0.18s ease;
 }
-.repairs-page .repair-field-control::placeholder { color: #a1adbd; }
-.repairs-page .repair-field-control:focus { border-color: #5b91e8; background: #fcfdff; box-shadow: 0 0 0 3px rgb(37 99 235 / 10%); }
-.repairs-page .repair-field-textarea { min-height: 105px; padding: 11px 13px; resize: vertical; line-height: 1.55; }
+
+.repairs-page .repair-field-control::placeholder {
+  color: #a1adbd;
+}
+
+.repairs-page .repair-field-control:focus {
+  border-color: #5b91e8;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.10);
+}
+
+.repairs-page .repair-field-textarea {
+  min-height: 105px;
+  padding: 11px 13px;
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.repairs-page .form-label {
+  color: #475569;
+  font-weight: 700;
+}
+
+.repairs-page .form-control,
+.repairs-page .form-select {
+  min-height: 41px;
+  border-color: rgba(203, 213, 225, 0.7);
+  border-radius: 9px;
+  color: #1e293b;
+  background-color: rgba(255, 255, 255, 0.72);
+  font-family: inherit;
+  font-size: 13px;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.repairs-page .form-control:focus,
+.repairs-page .form-select:focus {
+  border-color: var(--repair-primary);
+  background-color: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.11);
+}
+
+.repairs-page .repair-help-text {
+  display: inline-block;
+  margin-top: 6px;
+  color: var(--repair-muted);
+  font-size: 11px;
+}
+
+/* =========================================================
+   6. FORM FOOTER & BUTTONS
+========================================================= */
+
 .repairs-page .repair-form-footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 15px;
   padding: 16px 24px;
-  border-top: 1px solid #edf2f8;
-  background: #f8fafd;
+  border-top: 1px solid rgba(203, 213, 225, 0.38);
+  background: rgba(248, 250, 253, 0.66);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
-.repairs-page .repair-form-footer-note { color: #8390a3; font-size: 10px; }
-.repairs-page .repair-form-footer-note .bi { color: #16846b; }
-.repairs-page .repair-form-footer-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-.repairs-page .form-label { color: #475569; font-weight: 700; }
-.repairs-page .form-control,
-.repairs-page .form-select { min-height: 41px; border-color: var(--repair-border); border-radius: 9px; color: #1e293b; background-color: #fff; font-size: 13px; transition: border-color .18s ease, box-shadow .18s ease; }
-.repairs-page .form-control:focus,
-.repairs-page .form-select:focus { border-color: var(--repair-primary); box-shadow: 0 0 0 3px rgb(37 99 235 / 11%); }
-.repairs-page .repair-help-text { display: inline-block; margin-top: 6px; color: var(--repair-muted); font-size: 11px; }
-.repairs-page .repair-btn-primary { border: 0; border-radius: 10px; padding: 10px 17px; color: #fff; background: linear-gradient(110deg, #2563eb, #167da8); box-shadow: 0 5px 12px rgb(37 99 235 / 18%); font-size: 12px; font-weight: 800; transition: transform .18s ease, box-shadow .18s ease; }
-.repairs-page .repair-btn-primary:hover { color: #fff; background: linear-gradient(110deg, #1d4ed8, #116b91); box-shadow: 0 8px 17px rgb(37 99 235 / 23%); transform: translateY(-1px); }
-.repairs-page .repair-btn-primary:disabled { opacity: .65; transform: none; }
-.repairs-page .repair-btn-light { border: 1px solid #dbe3ef; border-radius: 9px; padding: 8px 12px; color: #475569; background: #fff; font-size: 11px; font-weight: 700; }
-.repairs-page .repair-btn-light:hover { border-color: #bfdbfe; color: #1d4ed8; background: #eff6ff; }
-.repairs-page .repair-upload-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+
+.repairs-page .repair-form-footer-note {
+  color: #8390a3;
+  font-size: 10px;
+}
+
+.repairs-page .repair-form-footer-note .bi {
+  color: #16846b;
+}
+
+.repairs-page .repair-form-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.repairs-page .repair-btn-primary {
+  padding: 10px 17px;
+  border: 0;
+  border-radius: 10px;
+  color: #fff;
+  background: linear-gradient(110deg, #2563eb, #167da8);
+  box-shadow: 0 5px 12px rgba(37, 99, 235, 0.18);
+  font-size: 12px;
+  font-weight: 800;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.repairs-page .repair-btn-primary:hover {
+  color: #fff;
+  background: linear-gradient(110deg, #1d4ed8, #116b91);
+  box-shadow: 0 8px 17px rgba(37, 99, 235, 0.23);
+  transform: translateY(-1px);
+}
+
+.repairs-page .repair-btn-primary:disabled {
+  opacity: 0.65;
+  transform: none;
+}
+
+.repairs-page .repair-btn-light {
+  padding: 8px 12px;
+  border: 1px solid rgba(203, 213, 225, 0.75);
+  border-radius: 9px;
+  color: #475569;
+  background: rgba(255, 255, 255, 0.76);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.repairs-page .repair-btn-light:hover {
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+  background: #eff6ff;
+}
+
+/* =========================================================
+   7. PHOTO UPLOAD
+========================================================= */
+
+.repairs-page .repair-upload-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
 .repairs-page .repair-upload-zone {
   display: flex;
   align-items: center;
   gap: 13px;
   min-height: 88px;
   padding: 15px 17px;
-  border: 1.5px dashed #b9cce5;
+  border: 1.5px dashed rgba(148, 180, 218, 0.8);
   border-radius: 13px;
-  background: linear-gradient(110deg, #f8fbff, #f2faff);
+  background: linear-gradient(
+    110deg,
+    rgba(248, 251, 255, 0.82),
+    rgba(242, 250, 255, 0.68)
+  );
   cursor: pointer;
-  transition: border-color .18s ease, background .18s ease, transform .18s ease;
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease,
+    transform 0.18s ease;
 }
-.repairs-page .repair-upload-zone:hover { border-color: #4788df; background: linear-gradient(110deg, #f0f6ff, #eaf8fc); transform: translateY(-1px); }
-.repairs-page .repair-upload-icon { display: grid; flex: 0 0 43px; width: 43px; height: 43px; place-items: center; border-radius: 12px; color: #2368c5; background: #e3efff; font-size: 21px; }
-.repairs-page .repair-upload-copy { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 4px; }
-.repairs-page .repair-upload-copy strong { color: #334765; font-size: 11px; font-weight: 800; }
-.repairs-page .repair-upload-copy small { color: #8592a5; font-size: 10px; }
-.repairs-page .repair-upload-button { flex: 0 0 auto; padding: 8px 11px; border: 1px solid #cfe0fa; border-radius: 8px; color: #1d4ed8; background: #fff; font-size: 10px; font-weight: 800; }
-.repairs-page .repair-upload-input { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
-.repairs-page .repair-upload-zone:focus-within { outline: 3px solid rgb(37 99 235 / 15%); }
-.repairs-page .repair-photo-preview-card { display: flex; align-items: center; gap: 12px; width: fit-content; max-width: 100%; padding: 9px; border: 1px solid #e0e8f2; border-radius: 12px; background: #fff; }
-.repairs-page .repair-photo-preview { width: 76px; height: 64px; object-fit: cover; border: 1px solid var(--repair-border); border-radius: 9px; box-shadow: 0 3px 9px rgb(15 40 80 / 8%); }
-.repairs-page .repair-photo-file-info { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
-.repairs-page .repair-photo-file-info strong { max-width: 240px; overflow: hidden; color: #34445c; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
-.repairs-page .repair-photo-file-info small { color: #8491a5; font-size: 10px; }
-.repairs-page .repair-photo-clear { display: grid; flex: 0 0 28px; width: 28px; height: 28px; place-items: center; border: 0; border-radius: 8px; color: #b42318; background: #fff1f0; }
-.repairs-page .repair-photo-clear:hover { color: #fff; background: #dc3545; }
-.repairs-page .repair-spin { animation: repair-spin 1s linear infinite; }
-@keyframes repair-spin { to { transform: rotate(360deg); } }
-.repairs-page .repair-alert { border-radius: 12px; }
 
-/* Tabs and dashboard cards */
+.repairs-page .repair-upload-zone:hover {
+  border-color: #4788df;
+  background: linear-gradient(
+    110deg,
+    rgba(240, 246, 255, 0.95),
+    rgba(234, 248, 252, 0.9)
+  );
+  transform: translateY(-1px);
+}
+
+.repairs-page .repair-upload-icon {
+  display: grid;
+  flex: 0 0 43px;
+  width: 43px;
+  height: 43px;
+  place-items: center;
+  border-radius: 12px;
+  color: #2368c5;
+  background: #e3efff;
+  font-size: 21px;
+}
+
+.repairs-page .repair-upload-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.repairs-page .repair-upload-copy strong {
+  color: #334765;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.repairs-page .repair-upload-copy small {
+  color: #8592a5;
+  font-size: 10px;
+}
+
+.repairs-page .repair-upload-button {
+  flex: 0 0 auto;
+  padding: 8px 11px;
+  border: 1px solid #cfe0fa;
+  border-radius: 8px;
+  color: #1d4ed8;
+  background: rgba(255, 255, 255, 0.9);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.repairs-page .repair-upload-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.repairs-page .repair-upload-zone:focus-within {
+  outline: 3px solid rgba(37, 99, 235, 0.15);
+}
+
+.repairs-page .repair-photo-preview-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 9px;
+  border: 1px solid rgba(203, 213, 225, 0.65);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.repairs-page .repair-photo-preview {
+  width: 76px;
+  height: 64px;
+  object-fit: cover;
+  border: 1px solid var(--repair-border);
+  border-radius: 9px;
+  box-shadow: 0 3px 9px rgba(15, 40, 80, 0.08);
+}
+
+.repairs-page .repair-photo-file-info {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.repairs-page .repair-photo-file-info strong {
+  max-width: 240px;
+  overflow: hidden;
+  color: #34445c;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.repairs-page .repair-photo-file-info small {
+  color: #8491a5;
+  font-size: 10px;
+}
+
+.repairs-page .repair-photo-clear {
+  display: grid;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  color: #b42318;
+  background: #fff1f0;
+}
+
+.repairs-page .repair-photo-clear:hover {
+  color: #fff;
+  background: #dc3545;
+}
+
+.repairs-page .repair-spin {
+  animation: repair-spin 1s linear infinite;
+}
+
+@keyframes repair-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* =========================================================
+   8. DASHBOARD PANEL / TABS
+========================================================= */
+
 .repairs-page .repair-management-panel {
   margin-bottom: 19px;
   padding: 18px;
-  border: 1px solid var(--repair-border);
-  border-radius: 16px;
-  background: linear-gradient(145deg, #fff 0%, #f8fbff 100%);
-  box-shadow: 0 7px 22px rgb(15 40 80 / 5%);
+  border: 1px solid var(--repair-glass-border);
+  border-radius: 18px;
+  background: var(--repair-glass-bg);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  box-shadow: var(--repair-glass-shadow);
 }
-.repairs-page .repair-dashboard-heading { margin-bottom: 15px; }
-.repairs-page .repair-period-note { color: #8491a5; font-size: 10px; }
+
+.repairs-page .repair-dashboard-heading {
+  margin-bottom: 15px;
+}
+
+.repairs-page .repair-period-note {
+  color: #8491a5;
+  font-size: 10px;
+}
+
 .repairs-page .repair-tabs {
   display: flex;
   gap: 7px;
   overflow-x: auto;
   padding: 4px 2px 12px;
   margin-bottom: 5px;
+  scrollbar-width: thin;
 }
+
 .repairs-page .repair-tab {
   display: inline-flex;
   align-items: center;
@@ -261,22 +760,31 @@
   gap: 9px;
   min-width: 112px;
   padding: 9px 14px;
-  border: 1px solid #e1e8f2;
-  border-radius: 10px;
+  border: 1px solid rgba(203, 213, 225, 0.58);
+  border-radius: 11px;
   color: #53647b;
-  background: #fff;
+  background: rgba(255, 255, 255, 0.58);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   font-size: 12px;
   font-weight: 800;
   white-space: nowrap;
   transition: all 0.18s ease;
 }
-.repairs-page .repair-tab:hover { border-color: #b8d2fa; color: #1d4ed8; background: #f5f9ff; }
+
+.repairs-page .repair-tab:hover {
+  border-color: #b8d2fa;
+  color: #1d4ed8;
+  background: rgba(245, 249, 255, 0.9);
+}
+
 .repairs-page .repair-tab.active {
   border-color: transparent;
   color: #fff;
   background: linear-gradient(110deg, #1d4ed8, #0e7490);
-  box-shadow: 0 5px 13px rgb(37 99 235 / 20%);
+  box-shadow: 0 5px 13px rgba(37, 99, 235, 0.2);
 }
+
 .repairs-page .repair-tab-count {
   display: inline-grid;
   min-width: 23px;
@@ -288,69 +796,343 @@
   background: #eaf1fb;
   font-size: 10px;
 }
-.repairs-page .repair-tab.active .repair-tab-count { color: #17417c; background: #fff; }
+
+.repairs-page .repair-tab.active .repair-tab-count {
+  color: #17417c;
+  background: #fff;
+}
+
+/* =========================================================
+   9. SUMMARY CARDS — EQUAL HEIGHT & GLASS GRADIENT
+========================================================= */
+
+.repairs-page .repair-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
+}
+
+.repairs-page .repair-summary-card {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  align-items: center;
+  gap: 11px;
+
+  width: 100%;
+  min-width: 0;
+  min-height: 90px;
+  height: 100%;
+  padding: 14px;
+
+  box-sizing: border-box;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 15px;
+
+  color: #fff;
+  text-align: left;
+
+  box-shadow:
+    0 8px 20px rgba(15, 40, 80, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.repairs-page .repair-summary-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 25px rgba(15, 40, 80, 0.17);
+}
+
+.repairs-page .repair-summary-card.selected {
+  outline: 3px solid rgba(37, 99, 235, 0.2);
+  outline-offset: 3px;
+}
+
+/* Individual gradients */
+
+.repairs-page .repair-summary-card.total {
+  background: linear-gradient(120deg, #164e9a, #2878d5);
+}
+
+.repairs-page .repair-summary-card.pending {
+  background: linear-gradient(120deg, #9a6418, #d99a2b);
+}
+
+.repairs-page .repair-summary-card.progress {
+  background: linear-gradient(120deg, #075985, #0891b2);
+}
+
+.repairs-page .repair-summary-card.completed {
+  background: linear-gradient(120deg, #166534, #22a06b);
+}
+
+.repairs-page .repair-summary-card.returned {
+  background: linear-gradient(120deg, #5b3aa1, #8b5bd1);
+}
+
+/* Icon */
+
+.repairs-page .repair-summary-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  place-items: center;
+
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 11px;
+
+  color: #fff;
+  background: rgba(255, 255, 255, 0.17);
+
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+
+  font-size: 17px;
+}
+
+/* Text area */
+
+.repairs-page .repair-summary-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+
+  width: 100%;
+  min-width: 0;
+  gap: 5px;
+}
+
+.repairs-page .repair-summary-label {
+  display: block;
+  width: 100%;
+  min-width: 0;
+
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
+
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.repairs-page .repair-summary-copy strong {
+  display: block;
+  color: #fff;
+
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1.2;
+
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tablet */
+
+@media (max-width: 1200px) {
+  .repairs-page .repair-summary-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Mobile */
+
+@media (max-width: 768px) {
+  
+
+  .repairs-page .repair-summary-card {
+    grid-template-columns: 34px minmax(0, 1fr);
+    min-height: 82px;
+    gap: 8px;
+    padding: 11px;
+  }
+
+  .repairs-page .repair-summary-icon {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    font-size: 14px;
+  }
+
+  .repairs-page .repair-summary-label {
+    font-size: 10px;
+  }
+
+  .repairs-page .repair-summary-copy strong {
+    font-size: 21px;
+  }
+}
+
+@media (max-width: 380px) {
+  .repairs-page .repair-summary-grid {
+    grid-template-columns: 1fr;
+  }
+}
+/* =========================================
+   FIX: Repair Summary Cards — Equal Layout
+========================================= */
+
 .repairs-page .repair-summary-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px;
+  align-items: stretch;
 }
-.repairs-page .repair-summary-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  padding: 15px;
-  border: 1px solid transparent;
-  border-radius: 13px;
-  color: #fff;
-  text-align: left;
-  box-shadow: 0 7px 16px rgb(15 40 80 / 9%);
-  transition: transform 0.18s ease, box-shadow 0.18s ease, outline 0.18s ease;
-}
-.repairs-page .repair-summary-card:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgb(15 40 80 / 14%); }
-.repairs-page .repair-summary-card.selected { outline: 3px solid rgb(37 99 235 / 18%); outline-offset: 2px; }
-.repairs-page .repair-summary-card.total { background: linear-gradient(120deg, #164e9a, #2878d5); }
-.repairs-page .repair-summary-card.pending { background: linear-gradient(120deg, #9a6418, #d99a2b); }
-.repairs-page .repair-summary-card.progress { background: linear-gradient(120deg, #075985, #0891b2); }
-.repairs-page .repair-summary-card.completed { background: linear-gradient(120deg, #166534, #22a06b); }
-.repairs-page .repair-summary-card.returned { background: linear-gradient(120deg, #5b3aa1, #8b5bd1); }
-.repairs-page .repair-summary-icon {
-  display: grid;
-  flex: 0 0 39px;
-  width: 39px;
-  height: 39px;
-  place-items: center;
-  border: 1px solid rgb(255 255 255 / 23%);
-  border-radius: 11px;
-  background: rgb(255 255 255 / 14%);
-  font-size: 17px;
-}
-.repairs-page .repair-summary-copy { display: flex; min-width: 0; flex-direction: column; }
-.repairs-page .repair-summary-label { overflow: hidden; color: rgb(255 255 255 / 83%); font-size: 10px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.repairs-page .repair-summary-copy strong { color: #fff; font-size: 25px; line-height: 1.25; }
 
-/* Filters */
+.repairs-page .repair-summary-card {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-width: 0;
+  min-height: 88px;
+  padding: 14px;
+  box-sizing: border-box;
+}
+
+.repairs-page .repair-summary-icon {
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  flex: none;
+}
+
+.repairs-page .repair-summary-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  min-width: 0;
+  width: 100%;
+  gap: 5px;
+}
+
+.repairs-page .repair-summary-label {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.repairs-page .repair-summary-copy strong {
+  display: block;
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* Tablet */
+@media (max-width: 1200px) {
+  .repairs-page .repair-summary-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Mobile */
+@media (max-width: 768px) {
+  .repairs-page .repair-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .repairs-page .repair-summary-card {
+    grid-template-columns: 34px minmax(0, 1fr);
+    min-height: 78px;
+    gap: 8px;
+    padding: 11px;
+  }
+
+  .repairs-page .repair-summary-icon {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    font-size: 14px;
+  }
+
+  .repairs-page .repair-summary-label {
+    font-size: 10px;
+  }
+
+  .repairs-page .repair-summary-copy strong {
+    font-size: 21px;
+  }
+}
+/* =========================================================
+   10. FILTER PANEL
+========================================================= */
+
 .repairs-page .repair-filter-panel {
   margin-bottom: 21px;
   padding: 17px 18px 18px;
-  border: 1px solid var(--repair-border);
-  border-radius: 15px;
-  background: #fff;
-  box-shadow: 0 6px 19px rgb(15 40 80 / 4%);
+  border: 1px solid var(--repair-glass-border);
+  border-radius: 17px;
+  background: var(--repair-glass-bg);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  box-shadow: var(--repair-glass-shadow);
 }
-.repairs-page .repair-filter-heading { margin-bottom: 14px; }
+
+.repairs-page .repair-filter-heading {
+  margin-bottom: 14px;
+}
+
 .repairs-page .repair-filter-grid {
   display: grid;
   grid-template-columns: minmax(220px, 1.7fr) repeat(6, minmax(115px, 1fr));
   gap: 11px;
   align-items: end;
 }
-.repairs-page .repair-filter-grid .form-label { display: block; margin-bottom: 5px; font-size: 11px; }
+
+.repairs-page .repair-filter-grid .form-label {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 11px;
+}
+
 .repairs-page .repair-filter-grid .form-control,
-.repairs-page .repair-filter-grid .form-select { min-height: 39px; font-size: 11px; }
-.repairs-page .repair-search-wrap { position: relative; width: 100%; }
-.repairs-page .repair-search-wrap > .bi-search { position: absolute; z-index: 2; top: 50%; left: 12px; color: #94a3b8; transform: translateY(-50%); }
-.repairs-page .repair-search { width: 100%; margin: 0; padding-right: 36px; padding-left: 34px; background: #fff; }
+.repairs-page .repair-filter-grid .form-select {
+  min-height: 39px;
+  font-size: 11px;
+}
+
+.repairs-page .repair-search-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.repairs-page .repair-search-wrap > .bi-search {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 12px;
+  color: #94a3b8;
+  transform: translateY(-50%);
+}
+
+.repairs-page .repair-search {
+  width: 100%;
+  margin: 0;
+  padding-right: 36px;
+  padding-left: 34px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
 .repairs-page .repair-clear-search {
   position: absolute;
   top: 50%;
@@ -365,9 +1147,16 @@
   background: #eef2f7;
   transform: translateY(-50%);
 }
-.repairs-page .repair-clear-search:hover { color: #1e40af; background: #dbeafe; }
 
-/* List toolbar and column picker */
+.repairs-page .repair-clear-search:hover {
+  color: #1e40af;
+  background: #dbeafe;
+}
+
+/* =========================================================
+   11. LIST TOOLBAR / VIEW TOGGLE
+========================================================= */
+
 .repairs-page .repair-list-toolbar {
   display: flex;
   justify-content: space-between;
@@ -375,19 +1164,44 @@
   gap: 15px;
   margin: 4px 0 13px;
 }
-.repairs-page .repair-toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.repairs-page .repair-view-toggle { display: inline-flex; padding: 3px; border: 1px solid #dfe7f2; border-radius: 10px; background: #f3f6fb; }
+
+.repairs-page .repair-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.repairs-page .repair-view-toggle {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid rgba(203, 213, 225, 0.68);
+  border-radius: 10px;
+  background: rgba(243, 246, 251, 0.76);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
 .repairs-page .repair-view-toggle button {
+  padding: 7px 11px;
   border: 0;
   border-radius: 7px;
-  padding: 7px 11px;
   color: #64748b;
   background: transparent;
   font-size: 11px;
   font-weight: 800;
 }
-.repairs-page .repair-view-toggle button.active { color: #fff; background: linear-gradient(110deg, #2563eb, #0e7490); box-shadow: 0 3px 8px rgb(37 99 235 / 18%); }
-.repairs-page .repair-column-control { position: relative; }
+
+.repairs-page .repair-view-toggle button.active {
+  color: #fff;
+  background: linear-gradient(110deg, #2563eb, #0e7490);
+  box-shadow: 0 3px 8px rgba(37, 99, 235, 0.18);
+}
+
+.repairs-page .repair-column-control {
+  position: relative;
+}
+
 .repairs-page .repair-column-menu {
   position: absolute;
   z-index: 20;
@@ -397,29 +1211,80 @@
   max-height: 360px;
   overflow-y: auto;
   padding: 10px;
-  border: 1px solid #dfe7f2;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow: 0 14px 34px rgb(15 40 80 / 16%);
+  border: 1px solid rgba(203, 213, 225, 0.65);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 14px 34px rgba(15, 40, 80, 0.16);
 }
-.repairs-page .repair-column-menu-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 3px 2px 9px; border-bottom: 1px solid #edf1f7; font-size: 11px; }
-.repairs-page .repair-column-menu-header button { border: 0; color: #2563eb; background: transparent; font-size: 10px; font-weight: 800; }
-.repairs-page .repair-column-option { display: flex; align-items: center; gap: 8px; padding: 7px 3px; color: #475569; font-size: 11px; cursor: pointer; }
-.repairs-page .repair-column-option input { accent-color: #2563eb; }
-.repairs-page .repair-column-done { width: 100%; margin-top: 7px; padding: 7px; border: 0; border-radius: 7px; color: #fff; background: linear-gradient(110deg, #2563eb, #0e7490); font-size: 11px; font-weight: 800; }
 
-/* Table */
+.repairs-page .repair-column-menu-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 2px 9px;
+  border-bottom: 1px solid #edf1f7;
+  font-size: 11px;
+}
+
+.repairs-page .repair-column-menu-header button {
+  border: 0;
+  color: #2563eb;
+  background: transparent;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.repairs-page .repair-column-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 3px;
+  color: #475569;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.repairs-page .repair-column-option input {
+  accent-color: #2563eb;
+}
+
+.repairs-page .repair-column-done {
+  width: 100%;
+  margin-top: 7px;
+  padding: 7px;
+  border: 0;
+  border-radius: 7px;
+  color: #fff;
+  background: linear-gradient(110deg, #2563eb, #0e7490);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+/* =========================================================
+   12. TABLE
+========================================================= */
+
 .repairs-page .repair-table-wrap {
   overflow-x: auto;
-  border: 1px solid var(--repair-border);
-  border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 7px 22px rgb(15 40 80 / 5%);
+  border: 1px solid var(--repair-glass-border);
+  border-radius: 15px;
+  background: var(--repair-glass-bg);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  box-shadow: var(--repair-glass-shadow);
 }
-.repairs-page .repair-table { min-width: 950px; margin-bottom: 0; }
+
+.repairs-page .repair-table {
+  min-width: 950px;
+  margin-bottom: 0;
+}
+
 .repairs-page .repair-table thead th {
   padding: 13px 11px;
-  border-bottom: 1px solid #dce6f3;
+  border-bottom: 1px solid rgba(220, 230, 243, 0.5);
   color: #eaf2ff;
   background: linear-gradient(100deg, #163765, #20558e);
   font-size: 10px;
@@ -427,153 +1292,328 @@
   letter-spacing: 0.2px;
   white-space: nowrap;
 }
-.repairs-page .repair-table tbody td { padding: 11px; border-color: #edf1f7; color: #334155; font-size: 11px; vertical-align: middle; }
-.repairs-page .repair-table tbody tr { transition: background-color 0.15s ease; }
-.repairs-page .repair-table tbody tr:hover { background: #f4f8ff; }
-.repairs-page .repair-ticket-id { color: #2563eb !important; font-weight: 800; white-space: nowrap; }
-.repairs-page .repair-requester-name { min-width: 115px; color: #1e293b !important; font-weight: 700; }
-.repairs-page .repair-issue-cell { display: inline-block; max-width: 220px; min-width: 130px; white-space: normal; overflow-wrap: anywhere; }
-.repairs-page .repair-type-pill { display: inline-block; padding: 5px 9px; border-radius: 20px; color: #1d4ed8; background: #eff6ff; font-size: 10px; font-weight: 800; white-space: nowrap; }
-.repairs-page .repair-type-pill.student { color: #6d28d9; background: #f3e8ff; }
-.repairs-page .repair-type-pill.lecturer { color: #0f766e; background: #ccfbf1; }
-.repairs-page .repair-type-pill.staff { color: #1d4ed8; background: #dbeafe; }
-.repairs-page .repair-photo-thumb { width: 48px; height: 48px; object-fit: cover; border: 1px solid var(--repair-border); border-radius: 8px; cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease; }
-.repairs-page .repair-photo-thumb:hover { transform: scale(1.06); box-shadow: 0 5px 13px rgb(15 40 80 / 15%); }
-.repairs-page .repair-status { display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; border-radius: 20px; font-size: 10px; font-weight: 800; white-space: nowrap; }
-.repairs-page .repair-status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.repairs-page .repair-status.pending { color: #a16207; background: #fef3c7; }
-.repairs-page .repair-status.in_progress { color: #1d4ed8; background: #dbeafe; }
-.repairs-page .repair-status.completed { color: #15803d; background: #dcfce7; }
-.repairs-page .repair-status.returned { color: #6d28d9; background: #ede9fe; }
-.repairs-page .repair-actions { display: flex; flex-wrap: wrap; gap: 5px; min-width: 225px; }
-.repairs-page .repair-action-btn { border: 1px solid transparent; border-radius: 7px; padding: 5px 8px; font-size: 10px; font-weight: 700; white-space: nowrap; transition: transform 0.15s ease, box-shadow 0.15s ease; }
-.repairs-page .repair-action-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 3px 8px rgb(15 40 80 / 10%); }
-.repairs-page .repair-action-btn:disabled { cursor: not-allowed; opacity: 0.55; }
-.repairs-page .repair-action-edit { border-color: #dbeafe; color: #1d4ed8; background: #eff6ff; }
-.repairs-page .repair-action-start { border-color: #bfdbfe; color: #1d4ed8; background: linear-gradient(110deg, #eff6ff, #dbeafe); }
-.repairs-page .repair-action-complete { border-color: #bbf7d0; color: #15803d; background: linear-gradient(110deg, #f0fdf4, #dcfce7); }
-.repairs-page .repair-action-return { border-color: #ddd6fe; color: #6d28d9; background: linear-gradient(110deg, #f5f3ff, #ede9fe); }
-.repairs-page .repair-action-delete { border-color: #fecaca; color: #b91c1c; background: #fef2f2; }
 
-/* Cards view */
-.repairs-page .repair-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(275px, 1fr)); gap: 14px; }
-.repairs-page .repair-ticket-card { min-width: 0; padding: 15px; border: 1px solid var(--repair-border); border-radius: 14px; background: #fff; box-shadow: 0 7px 20px rgb(15 40 80 / 6%); transition: transform 0.18s ease, box-shadow 0.18s ease; }
-.repairs-page .repair-ticket-card:hover { transform: translateY(-2px); box-shadow: 0 11px 25px rgb(15 40 80 / 10%); }
-.repairs-page .repair-ticket-card-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
-.repairs-page .repair-card-photo { display: block; width: 100%; height: 145px; margin-bottom: 12px; object-fit: cover; border-radius: 10px; background: #f1f5f9; }
-.repairs-page .repair-card-requester { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.repairs-page .repair-card-requester h6 { width: 100%; margin: 2px 0 0; color: #1e293b; font-size: 14px; font-weight: 800; }
-.repairs-page .repair-card-item { margin-top: 12px; color: #1d4ed8; font-size: 13px; font-weight: 800; }
-.repairs-page .repair-card-issue { min-height: 38px; margin: 6px 0 12px; color: #64748b; font-size: 11px; line-height: 1.55; overflow-wrap: anywhere; }
-.repairs-page .repair-card-meta { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid #edf1f7; color: #64748b; font-size: 10px; }
-.repairs-page .repair-card-actions { margin-top: 12px; padding-top: 10px; border-top: 1px solid #edf1f7; }
-.repairs-page .repair-card-actions .repair-actions { min-width: 0; }
-
-.repairs-page .repair-empty-icon { color: #94a3b8; font-size: 27px; }
-.repairs-page .repair-empty-state { display: flex; justify-content: center; align-items: center; min-height: 150px; padding: 25px; border: 1px dashed #cbd5e1; border-radius: 14px; color: #64748b; background: #fff; font-size: 12px; }
-.repairs-page .repair-table-footer { display: flex; justify-content: space-between; gap: 10px; padding: 10px 3px 0; color: #64748b; font-size: 10px; }
-
-@media (max-width: 1200px) {
-  .repairs-page .repair-filter-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .repairs-page .repair-filter-search { grid-column: span 2; }
-  .repairs-page .repair-summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.repairs-page .repair-table tbody td {
+  padding: 11px;
+  border-color: rgba(226, 232, 240, 0.58);
+  color: #334155;
+  background: transparent;
+  font-size: 11px;
+  vertical-align: middle;
 }
 
-@media (max-width: 768px) {
-  .repairs-page { padding-right: 10px; padding-left: 10px; }
-  .repairs-page .repair-header { align-items: flex-start; flex-direction: column; }
-  .repairs-page .repair-hero { padding: 20px; }
-  .repairs-page .repair-header-count { min-width: 100%; align-items: flex-start; }
-  .repairs-page .repair-form-header { align-items: flex-start; flex-direction: column; padding: 18px; }
-  .repairs-page .repair-form-header-meta { justify-content: flex-start; }
-  .repairs-page .repair-form-body { padding: 5px 18px 15px; }
-  .repairs-page .repair-form-footer { align-items: flex-start; flex-direction: column; padding: 14px 18px; }
-  .repairs-page .repair-form-footer-actions { width: 100%; justify-content: flex-end; }
-  .repairs-page .repair-col-4,
-  .repairs-page .repair-col-6,
-  .repairs-page .repair-col-8 { grid-column: span 6; }
-  .repairs-page .repair-management-panel,
-  .repairs-page .repair-filter-panel { padding: 13px; }
-  .repairs-page .repair-dashboard-heading { align-items: flex-start; flex-direction: column; }
-  .repairs-page .repair-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .repairs-page .repair-summary-card { gap: 8px; padding: 11px; }
-  .repairs-page .repair-summary-icon { flex-basis: 32px; width: 32px; height: 32px; font-size: 14px; }
-  .repairs-page .repair-summary-copy strong { font-size: 21px; }
-  .repairs-page .repair-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .repairs-page .repair-filter-search { grid-column: 1 / -1; }
-  .repairs-page .repair-list-toolbar { align-items: flex-start; flex-direction: column; }
-  .repairs-page .repair-toolbar-actions { width: 100%; }
-  .repairs-page .repair-column-menu { right: auto; left: 0; }
-  .repairs-page .repair-table-footer { flex-direction: column; }
+.repairs-page .repair-table tbody tr {
+  transition: background-color 0.15s ease;
 }
 
-@media (max-width: 420px) {
-  .repairs-page .repair-form-header { padding: 15px; }
-  .repairs-page .repair-form-body { padding: 3px 15px 12px; }
-  .repairs-page .repair-form-grid { gap: 12px; }
-  .repairs-page .repair-col-4,
-  .repairs-page .repair-col-6,
-  .repairs-page .repair-col-8,
-  .repairs-page .repair-col-12 { grid-column: 1 / -1; }
-  .repairs-page .repair-form-footer-actions { flex-direction: column-reverse; }
-  .repairs-page .repair-form-footer-actions .btn { width: 100%; }
-  .repairs-page .repair-upload-zone { align-items: flex-start; flex-wrap: wrap; }
-  .repairs-page .repair-upload-button { margin-left: 56px; }
-  .repairs-page .repair-filter-grid { grid-template-columns: 1fr; }
-  .repairs-page .repair-filter-search { grid-column: auto; }
-  .repairs-page .repair-toolbar-actions { align-items: stretch; }
-  .repairs-page .repair-view-toggle { flex: 1; }
-  .repairs-page .repair-view-toggle button { flex: 1; }
+.repairs-page .repair-table tbody tr:hover {
+  background: rgba(239, 246, 255, 0.68);
 }
 
-@media print {
-  .repairs-page .repair-form,
-  .repairs-page .repair-filter-panel,
-  .repairs-page .repair-tabs,
-  .repairs-page .repair-toolbar-actions,
-  .repairs-page .repair-actions,
-  .repairs-page .repair-table-footer { display: none !important; }
-  .repairs-page .repair-hero { padding: 12px 0; color: #111827; background: #fff !important; box-shadow: none; }
-  .repairs-page .repair-hero::after { display: none; }
-  .repairs-page .repair-page-title,
-  .repairs-page .repair-page-subtitle,
-  .repairs-page .repair-eyebrow,
-  .repairs-page .repair-count-label,
-  .repairs-page .repair-header-count strong { color: #111827 !important; }
-  .repairs-page .repair-management-panel { border: 0; box-shadow: none; }
-  .repairs-page .repair-summary-grid { grid-template-columns: repeat(5, 1fr); }
-  .repairs-page .repair-summary-card { box-shadow: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  .repairs-page .repair-table-wrap { overflow: visible; border: 0; box-shadow: none; }
-  .repairs-page .repair-table { min-width: 0; width: 100%; }
-  .repairs-page .repair-table thead th { color: #111827 !important; background: #e5e7eb !important; }
+.repairs-page .repair-ticket-id {
+  color: #2563eb !important;
+  font-weight: 800;
+  white-space: nowrap;
 }
 
+.repairs-page .repair-requester-name {
+  min-width: 115px;
+  color: #1e293b !important;
+  font-weight: 700;
+}
 
-/* =========================================
-   Add / Edit form modal
-========================================= */
-.repairs-page .repair-hero-actions {
+.repairs-page .repair-issue-cell {
+  display: inline-block;
+  max-width: 220px;
+  min-width: 130px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.repairs-page .repair-type-pill {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 20px;
+  color: #1d4ed8;
+  background: #eff6ff;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.repairs-page .repair-type-pill.student {
+  color: #6d28d9;
+  background: #f3e8ff;
+}
+
+.repairs-page .repair-type-pill.lecturer {
+  color: #0f766e;
+  background: #ccfbf1;
+}
+
+.repairs-page .repair-type-pill.staff {
+  color: #1d4ed8;
+  background: #dbeafe;
+}
+
+.repairs-page .repair-photo-thumb {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border: 1px solid var(--repair-border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.repairs-page .repair-photo-thumb:hover {
+  transform: scale(1.06);
+  box-shadow: 0 5px 13px rgba(15, 40, 80, 0.15);
+}
+
+/* =========================================================
+   13. STATUS BADGES
+========================================================= */
+
+.repairs-page .repair-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.repairs-page .repair-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.repairs-page .repair-status.pending {
+  color: #a16207;
+  background: #fef3c7;
+}
+
+.repairs-page .repair-status.in_progress {
+  color: #1d4ed8;
+  background: #dbeafe;
+}
+
+.repairs-page .repair-status.completed {
+  color: #15803d;
+  background: #dcfce7;
+}
+
+.repairs-page .repair-status.returned {
+  color: #6d28d9;
+  background: #ede9fe;
+}
+
+/* =========================================================
+   14. ACTION BUTTONS
+========================================================= */
+
+.repairs-page .repair-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 225px;
+}
+
+.repairs-page .repair-action-btn {
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.repairs-page .repair-action-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(15, 40, 80, 0.1);
+}
+
+.repairs-page .repair-action-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.repairs-page .repair-action-edit {
+  border-color: #dbeafe;
+  color: #1d4ed8;
+  background: #eff6ff;
+}
+
+.repairs-page .repair-action-start {
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+  background: linear-gradient(110deg, #eff6ff, #dbeafe);
+}
+
+.repairs-page .repair-action-complete {
+  border-color: #bbf7d0;
+  color: #15803d;
+  background: linear-gradient(110deg, #f0fdf4, #dcfce7);
+}
+
+.repairs-page .repair-action-return {
+  border-color: #ddd6fe;
+  color: #6d28d9;
+  background: linear-gradient(110deg, #f5f3ff, #ede9fe);
+}
+
+.repairs-page .repair-action-delete {
+  border-color: #fecaca;
+  color: #b91c1c;
+  background: #fef2f2;
+}
+
+/* =========================================================
+   15. CARDS VIEW
+========================================================= */
+
+.repairs-page .repair-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+  gap: 14px;
+}
+
+.repairs-page .repair-ticket-card {
+  min-width: 0;
+  padding: 15px;
+  border: 1px solid var(--repair-glass-border);
+  border-radius: 16px;
+  background: var(--repair-glass-bg);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  box-shadow: var(--repair-glass-shadow);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.repairs-page .repair-ticket-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(96, 165, 250, 0.58);
+  box-shadow: 0 16px 35px rgba(31, 65, 115, 0.13);
+}
+
+.repairs-page .repair-ticket-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.repairs-page .repair-card-photo {
+  display: block;
+  width: 100%;
+  height: 145px;
+  margin-bottom: 12px;
+  object-fit: cover;
+  border-radius: 10px;
+  background: #f1f5f9;
+}
+
+.repairs-page .repair-card-requester {
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
-.repairs-page .repair-add-ticket-btn {
-  min-height: 44px;
-  padding: 10px 17px;
-  border: 1px solid rgb(255 255 255 / 26%);
-  border-radius: 11px;
-  color: #12345f;
-  background: linear-gradient(115deg, #fff 0%, #eaf5ff 55%, #e0f7fa 100%);
-  box-shadow: 0 7px 18px rgb(3 21 51 / 18%);
-  font-size: 12px;
+
+.repairs-page .repair-card-requester h6 {
+  width: 100%;
+  margin: 2px 0 0;
+  color: #1e293b;
+  font-size: 14px;
   font-weight: 800;
-  transition: transform .18s ease, box-shadow .18s ease;
 }
-.repairs-page .repair-add-ticket-btn:hover {
-  color: #0f3464;
-  transform: translateY(-2px);
-  box-shadow: 0 10px 22px rgb(3 21 51 / 22%);
+
+.repairs-page .repair-card-item {
+  margin-top: 12px;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 800;
 }
+
+.repairs-page .repair-card-issue {
+  min-height: 38px;
+  margin: 6px 0 12px;
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.repairs-page .repair-card-meta {
+  display: grid;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(203, 213, 225, 0.45);
+  color: #64748b;
+  font-size: 10px;
+}
+
+.repairs-page .repair-card-actions {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(203, 213, 225, 0.45);
+}
+
+.repairs-page .repair-card-actions .repair-actions {
+  min-width: 0;
+}
+
+/* =========================================================
+   16. EMPTY STATE / TABLE FOOTER
+========================================================= */
+
+.repairs-page .repair-empty-icon {
+  color: #94a3b8;
+  font-size: 27px;
+}
+
+.repairs-page .repair-empty-state {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 150px;
+  padding: 25px;
+  border: 1px dashed rgba(148, 163, 184, 0.6);
+  border-radius: 14px;
+  color: #64748b;
+  background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-size: 12px;
+}
+
+.repairs-page .repair-table-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 3px 0;
+  color: #64748b;
+  font-size: 10px;
+}
+
+/* =========================================================
+   17. MODAL
+========================================================= */
+
 .repairs-page .repair-modal-overlay {
   position: fixed;
   z-index: 2050;
@@ -582,46 +1622,57 @@
   align-items: center;
   justify-content: center;
   padding: 22px;
-  background: rgb(8 20 42 / 62%);
-  backdrop-filter: blur(5px);
-  animation: repair-modal-fade-in .18s ease-out;
+  background: rgba(8, 20, 42, 0.58);
+  backdrop-filter: blur(10px) saturate(130%);
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
+  animation: repair-modal-fade-in 0.18s ease-out;
 }
+
 .repairs-page .repair-modal-dialog {
   width: min(920px, 100%);
   max-height: calc(100vh - 44px);
-  animation: repair-modal-rise-in .2s ease-out;
+  animation: repair-modal-rise-in 0.2s ease-out;
 }
+
 .repairs-page .repair-modal-form {
   display: flex;
   flex-direction: column;
   max-height: calc(100vh - 44px);
   margin: 0;
   overflow: hidden;
-  border: 1px solid rgb(226 235 248 / 90%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
   border-radius: 19px;
-  background: #fff;
-  box-shadow: 0 26px 80px rgb(0 15 42 / 34%);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  box-shadow: 0 26px 80px rgba(0, 15, 42, 0.34);
 }
+
 .repairs-page .repair-modal-form .repair-form-header {
   flex: 0 0 auto;
   padding: 18px 22px;
 }
+
 .repairs-page .repair-modal-form .repair-form-body {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 3px 22px 14px;
 }
+
 .repairs-page .repair-modal-form .repair-form-section {
   padding: 15px 0 17px;
 }
+
 .repairs-page .repair-modal-form .repair-form-section-title {
   margin-bottom: 13px;
 }
+
 .repairs-page .repair-modal-form .repair-form-footer {
   flex: 0 0 auto;
   padding: 13px 22px;
 }
+
 .repairs-page .repair-modal-close {
   display: inline-grid;
   flex: 0 0 34px;
@@ -632,41 +1683,595 @@
   border: 1px solid #dce6f2;
   border-radius: 10px;
   color: #64748b;
-  background: #fff;
-  transition: color .15s ease, background .15s ease, border-color .15s ease;
+  background: rgba(255, 255, 255, 0.85);
+  transition:
+    color 0.15s ease,
+    background 0.15s ease,
+    border-color 0.15s ease;
 }
+
 .repairs-page .repair-modal-close:hover:not(:disabled) {
   border-color: #fecaca;
   color: #b91c1c;
   background: #fff1f2;
 }
-.repairs-page .repair-modal-close:disabled { opacity: .45; cursor: not-allowed; }
-.repairs-page .repair-modal-inline-error { margin: 14px 0 0; font-size: 12px; }
+
+.repairs-page .repair-modal-close:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.repairs-page .repair-modal-inline-error {
+  margin: 14px 0 0;
+  font-size: 12px;
+}
+
 @keyframes repair-modal-fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
 @keyframes repair-modal-rise-in {
-  from { opacity: 0; transform: translateY(12px) scale(.99); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
+
+/* =========================================================
+   18. DARK MODE
+   Uses Bootstrap data-bs-theme="dark"
+========================================================= */
+
+[data-bs-theme="dark"] .repairs-page {
+  --repair-primary: #60a5fa;
+  --repair-primary-dark: #2563eb;
+  --repair-border: rgba(148, 163, 184, 0.2);
+  --repair-muted: #94a3b8;
+  --repair-text: #e2e8f0;
+
+  --repair-glass-bg: rgba(20, 32, 52, 0.72);
+  --repair-glass-bg-strong: rgba(15, 23, 42, 0.88);
+  --repair-glass-border: rgba(148, 163, 184, 0.17);
+  --repair-glass-shadow:
+    0 12px 35px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.045);
+
+  color: var(--repair-text);
+}
+
+/* Dark glass panels */
+
+[data-bs-theme="dark"] .repairs-page .repair-form,
+[data-bs-theme="dark"] .repairs-page .repair-management-panel,
+[data-bs-theme="dark"] .repairs-page .repair-filter-panel,
+[data-bs-theme="dark"] .repairs-page .repair-table-wrap,
+[data-bs-theme="dark"] .repairs-page .repair-ticket-card {
+  border-color: var(--repair-glass-border);
+  background: var(--repair-glass-bg);
+  color: #e2e8f0;
+  box-shadow: var(--repair-glass-shadow);
+}
+
+/* Dark form headers */
+
+[data-bs-theme="dark"] .repairs-page .repair-form-header,
+[data-bs-theme="dark"] .repairs-page .repair-form-footer {
+  border-color: rgba(148, 163, 184, 0.14);
+  background: rgba(30, 41, 59, 0.72);
+}
+
+/* Dark typography */
+
+[data-bs-theme="dark"] .repairs-page .repair-form-title,
+[data-bs-theme="dark"] .repairs-page .repair-form-section-title h6,
+[data-bs-theme="dark"] .repairs-page .repair-field-label,
+[data-bs-theme="dark"] .repairs-page .repair-card-requester h6,
+[data-bs-theme="dark"] .repairs-page .repair-form-section-title p {
+  color: #e2e8f0;
+}
+
+[data-bs-theme="dark"] .repairs-page .repair-form-subtitle,
+[data-bs-theme="dark"] .repairs-page .repair-help-text,
+[data-bs-theme="dark"] .repairs-page .repair-period-note,
+[data-bs-theme="dark"] .repairs-page .repair-card-issue,
+[data-bs-theme="dark"] .repairs-page .repair-card-meta {
+  color: #94a3b8;
+}
+
+/* Dark input fields */
+
+[data-bs-theme="dark"] .repairs-page .repair-field-control,
+[data-bs-theme="dark"] .repairs-page .form-control,
+[data-bs-theme="dark"] .repairs-page .form-select,
+[data-bs-theme="dark"] .repairs-page .repair-search {
+  border-color: rgba(148, 163, 184, 0.24);
+  color: #e2e8f0;
+  background-color: rgba(15, 23, 42, 0.78);
+}
+
+[data-bs-theme="dark"] .repairs-page .repair-field-control::placeholder,
+[data-bs-theme="dark"] .repairs-page .form-control::placeholder {
+  color: #64748b;
+}
+
+[data-bs-theme="dark"] .repairs-page .repair-field-control:focus,
+[data-bs-theme="dark"] .repairs-page .form-control:focus,
+[data-bs-theme="dark"] .repairs-page .form-select:focus {
+  border-color: #60a5fa;
+  background-color: rgba(15, 23, 42, 0.94);
+  color: #f8fafc;
+}
+
+/* Dark tabs */
+
+[data-bs-theme="dark"] .repairs-page .repair-tab {
+  border-color: rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
+  background: rgba(30, 41, 59, 0.72);
+}
+
+[data-bs-theme="dark"] .repairs-page .repair-tab:hover {
+  border-color: rgba(96, 165, 250, 0.4);
+  color: #93c5fd;
+  background: rgba(37, 99, 235, 0.13);
+}
+
+[data-bs-theme="dark"] .repairs-page .repair-tab.active {
+  color: #fff;
+  background: linear-gradient(110deg, #2563eb, #0e7490);
+}
+
+/* Dark table */
+
+[data-bs-theme="dark"] .repairs-page .repair-table thead th {
+  border-color: rgba(148, 163, 184, 0.15);
+  color: #eaf2ff;
+  background: linear-gradient(100deg, #172b4d, #1e4977);
+}
+
+[data-bs-theme="dark"] .repairs-page .repair-table tbody td {
+  border-color: rgba(148, 163, 184, 0.12);
+  color: #cbd5e1;
+}
+
+[data-bs-theme="dark"] .repairs-page .repair-table tbody tr:hover {
+  background: rgba(59, 130, 246, 0.1);
+}
+
+[data-bs-theme="dark"] .repairs-page .repair-requester-name {
+  color: #f1f5f9 !important;
+}
+
+/* Dark column menu */
+
+[data-bs-theme="dark"] .repairs-page .repair-column-menu {
+  border-color: rgba(148, 163, 184, 0.2);
+  color: #e2e8f0;
+  background: rgba(15, 23, 42, 0.96);
+}
+
+[data-bs-theme="dark"] .repairs-page .repair-column-menu-header {
+  border-color: rgba(148, 163, 184, 0.15);
+}
+
+[data-bs-theme="dark"] .repairs-page .repair-column-option {
+  color: #cbd5e1;
+}
+
+/* Dark upload */
+
+[data-bs-theme="dark"] .repairs-page .repair-upload-zone {
+  border-color: rgba(96, 165, 250, 0.4);
+  background: rgba(30, 41, 59, 0.58);
+}
+
+[data-bs-theme="dark"] .repairs-page .repair-upload-copy strong {
+  color: #e2e8f0;
+}
+
+[data-bs-theme="dark"] .repairs-page .repair-upload-copy small {
+  color: #94a3b8;
+}
+
+[data-bs-theme="dark"] .repairs-page .repair-upload-button {
+  border-color: rgba(96, 165, 250, 0.3);
+  color: #93c5fd;
+  background: rgba(30, 41, 59, 0.9);
+}
+
+[data-bs-theme="dark"] .repairs-page .repair-photo-preview-card {
+  border-color: rgba(148, 163, 184, 0.2);
+  background: rgba(30, 41, 59, 0.78);
+}
+
+[data-bs-theme="dark"] .repairs-page .repair-photo-file-info strong {
+  color: #e2e8f0;
+}
+
+/* Dark empty state */
+
+[data-bs-theme="dark"] .repairs-page .repair-empty-state {
+  border-color: rgba(148, 163, 184, 0.25);
+  color: #cbd5e1;
+  background: rgba(30, 41, 59, 0.58);
+}
+
+/* Dark view toggle */
+
+[data-bs-theme="dark"] .repairs-page .repair-view-toggle {
+  border-color: rgba(148, 163, 184, 0.2);
+  background: rgba(30, 41, 59, 0.75);
+}
+
+[data-bs-theme="dark"] .repairs-page .repair-view-toggle button {
+  color: #cbd5e1;
+}
+
+[data-bs-theme="dark"] .repairs-page .repair-view-toggle button.active {
+  color: #fff;
+}
+
+/* Dark modal */
+
+[data-bs-theme="dark"] .repairs-page .repair-modal-overlay {
+  background: rgba(2, 6, 23, 0.72);
+}
+
+[data-bs-theme="dark"] .repairs-page .repair-modal-form {
+  border-color: rgba(148, 163, 184, 0.2);
+  background: rgba(15, 23, 42, 0.96);
+}
+
+[data-bs-theme="dark"] .repairs-page .repair-modal-close {
+  border-color: rgba(148, 163, 184, 0.22);
+  color: #cbd5e1;
+  background: rgba(30, 41, 59, 0.9);
+}
+
+/* =========================================================
+   19. RESPONSIVE - TABLET
+========================================================= */
+
+@media (max-width: 1200px) {
+  .repairs-page .repair-filter-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .repairs-page .repair-filter-search {
+    grid-column: span 2;
+  }
+
+  .repairs-page .repair-summary-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* =========================================================
+   20. RESPONSIVE - MOBILE
+========================================================= */
+
 @media (max-width: 768px) {
-  .repairs-page .repair-hero-actions { width: 100%; align-items: stretch; flex-direction: column; }
-  .repairs-page .repair-header-count { min-width: 0; align-items: flex-start; }
-  .repairs-page .repair-add-ticket-btn { width: 100%; }
-  .repairs-page .repair-modal-overlay { align-items: flex-end; padding: 8px; }
-  .repairs-page .repair-modal-dialog { max-height: calc(100vh - 16px); }
-  .repairs-page .repair-modal-form { max-height: calc(100vh - 16px); border-radius: 17px 17px 12px 12px; }
-  .repairs-page .repair-modal-form .repair-form-header { padding: 15px; }
-  .repairs-page .repair-modal-form .repair-form-body { padding: 2px 15px 12px; }
-  .repairs-page .repair-modal-form .repair-form-footer { padding: 12px 15px; }
+  .repairs-page {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .repairs-page .repair-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .repairs-page .repair-hero {
+    padding: 20px;
+  }
+
+  .repairs-page .repair-header-count {
+    min-width: 100%;
+    align-items: flex-start;
+  }
+
+  .repairs-page .repair-form-header {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 18px;
+  }
+
+  .repairs-page .repair-form-header-meta {
+    justify-content: flex-start;
+  }
+
+  .repairs-page .repair-form-body {
+    padding: 5px 18px 15px;
+  }
+
+  .repairs-page .repair-form-footer {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 14px 18px;
+  }
+
+  .repairs-page .repair-form-footer-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .repairs-page .repair-col-4,
+  .repairs-page .repair-col-6,
+  .repairs-page .repair-col-8 {
+    grid-column: span 6;
+  }
+
+  .repairs-page .repair-management-panel,
+  .repairs-page .repair-filter-panel {
+    padding: 13px;
+  }
+
+  .repairs-page .repair-dashboard-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .repairs-page .repair-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .repairs-page .repair-summary-card {
+    gap: 8px;
+    padding: 11px;
+  }
+
+  .repairs-page .repair-summary-icon {
+    flex-basis: 32px;
+    width: 32px;
+    height: 32px;
+    font-size: 14px;
+  }
+
+  .repairs-page .repair-summary-copy strong {
+    font-size: 21px;
+  }
+
+  .repairs-page .repair-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .repairs-page .repair-filter-search {
+    grid-column: 1 / -1;
+  }
+
+  .repairs-page .repair-list-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .repairs-page .repair-toolbar-actions {
+    width: 100%;
+  }
+
+  .repairs-page .repair-column-menu {
+    right: auto;
+    left: 0;
+  }
+
+  .repairs-page .repair-table-footer {
+    flex-direction: column;
+  }
+
+  .repairs-page .repair-hero-actions {
+    width: 100%;
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .repairs-page .repair-header-count {
+    min-width: 0;
+    align-items: flex-start;
+  }
+
+  .repairs-page .repair-add-ticket-btn {
+    width: 100%;
+  }
+
+  .repairs-page .repair-modal-overlay {
+    align-items: flex-end;
+    padding: 8px;
+  }
+
+  .repairs-page .repair-modal-dialog {
+    max-height: calc(100vh - 16px);
+  }
+
+  .repairs-page .repair-modal-form {
+    max-height: calc(100vh - 16px);
+    border-radius: 17px 17px 12px 12px;
+  }
+
+  .repairs-page .repair-modal-form .repair-form-header {
+    padding: 15px;
+  }
+
+  .repairs-page .repair-modal-form .repair-form-body {
+    padding: 2px 15px 12px;
+  }
+
+  .repairs-page .repair-modal-form .repair-form-footer {
+    padding: 12px 15px;
+  }
 }
+
+/* =========================================================
+   21. RESPONSIVE - SMALL MOBILE
+========================================================= */
+
 @media (max-width: 480px) {
-  .repairs-page .repair-modal-form .repair-form-header-meta { width: 100%; justify-content: space-between; }
-  .repairs-page .repair-modal-form .repair-form-footer { align-items: stretch; }
-  .repairs-page .repair-modal-form .repair-form-footer-actions { width: 100%; }
-  .repairs-page .repair-modal-form .repair-form-footer-actions .btn { flex: 1; }
+  .repairs-page .repair-form-header {
+    padding: 15px;
+  }
+
+  .repairs-page .repair-form-body {
+    padding: 3px 15px 12px;
+  }
+
+  .repairs-page .repair-form-grid {
+    gap: 12px;
+  }
+
+  .repairs-page .repair-col-4,
+  .repairs-page .repair-col-6,
+  .repairs-page .repair-col-8,
+  .repairs-page .repair-col-12 {
+    grid-column: 1 / -1;
+  }
+
+  .repairs-page .repair-form-footer-actions {
+    flex-direction: column-reverse;
+  }
+
+  .repairs-page .repair-form-footer-actions .btn {
+    width: 100%;
+  }
+
+  .repairs-page .repair-upload-zone {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .repairs-page .repair-upload-button {
+    margin-left: 56px;
+  }
+
+  .repairs-page .repair-filter-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .repairs-page .repair-filter-search {
+    grid-column: auto;
+  }
+
+  .repairs-page .repair-toolbar-actions {
+    align-items: stretch;
+  }
+
+  .repairs-page .repair-view-toggle {
+    flex: 1;
+  }
+
+  .repairs-page .repair-view-toggle button {
+    flex: 1;
+  }
+
+  .repairs-page .repair-modal-form .repair-form-header-meta {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .repairs-page .repair-modal-form .repair-form-footer {
+    align-items: stretch;
+  }
+
+  .repairs-page .repair-modal-form .repair-form-footer-actions {
+    width: 100%;
+  }
+
+  .repairs-page .repair-modal-form .repair-form-footer-actions .btn {
+    flex: 1;
+  }
 }
+
+/* =========================================================
+   22. PRINT
+   Keep printed content clean, no glass effects
+========================================================= */
+
 @media print {
-  .repairs-page .repair-modal-overlay { display: none !important; }
+  .repairs-page {
+    padding: 0 !important;
+    color: #111827 !important;
+    background: #fff !important;
+    font-family: "Kantumruy Pro", "Inter", sans-serif;
+  }
+
+  .repairs-page .repair-form,
+  .repairs-page .repair-filter-panel,
+  .repairs-page .repair-tabs,
+  .repairs-page .repair-toolbar-actions,
+  .repairs-page .repair-actions,
+  .repairs-page .repair-table-footer,
+  .repairs-page .repair-modal-overlay {
+    display: none !important;
+  }
+
+  .repairs-page .repair-hero {
+    padding: 12px 0;
+    border: 0;
+    color: #111827;
+    background: #fff !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .repairs-page .repair-hero::before,
+  .repairs-page .repair-hero::after {
+    display: none !important;
+  }
+
+  .repairs-page .repair-page-title,
+  .repairs-page .repair-page-subtitle,
+  .repairs-page .repair-eyebrow,
+  .repairs-page .repair-count-label,
+  .repairs-page .repair-header-count strong {
+    color: #111827 !important;
+  }
+
+  .repairs-page .repair-management-panel {
+    border: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .repairs-page .repair-summary-grid {
+    grid-template-columns: repeat(5, 1fr);
+  }
+
+  .repairs-page .repair-summary-card {
+    box-shadow: none !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .repairs-page .repair-table-wrap {
+    overflow: visible;
+    border: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+
+  .repairs-page .repair-table {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .repairs-page .repair-table thead th {
+    color: #111827 !important;
+    background: #e5e7eb !important;
+  }
+
+  .repairs-page .repair-table tbody td {
+    color: #111827 !important;
+    background: #fff !important;
+  }
+  
 }
+
+/* =========================================================
+   END - MSM REPAIR MANAGEMENT
+========================================================= */
