@@ -3,6 +3,7 @@ import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieCh
 import { api } from '../../shared/api/client'
 import { tr } from '../../shared/i18n'
 import { when, daysUntil } from '../../shared/format'
+import './DashboardPage.css'
 
 const COLOR = { ok: '#22c55e', fix: '#f59e0b', bad: '#ef4444', blue: '#3b82f6', violet: '#8b5cf6', pink: '#ec4899' }
 const axis = { tick: { fill: 'var(--bs-secondary-color)', fontSize: 12 }, stroke: 'var(--bs-border-color)' }

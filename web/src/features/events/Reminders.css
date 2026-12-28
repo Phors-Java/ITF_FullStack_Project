@@ -1,0 +1,332 @@
+/* =========================================================
+   MSM — DEADLINE REMINDERS
+   Modern Gradient + Glassmorphism
+   Light / Dark Theme
+========================================================= */
+
+.reminders-container {
+  position: relative;
+  width: 100%;
+  padding: 22px;
+  margin-bottom: 22px;
+  overflow: hidden;
+
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.94),
+    rgba(239, 246, 255, 0.88)
+  );
+
+  border: 1px solid rgba(59, 130, 246, 0.16);
+  border-radius: 20px;
+
+  box-shadow:
+    0 8px 28px rgba(37, 99, 235, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.reminders-container::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 4px;
+
+  background: linear-gradient(
+    90deg,
+    #3b82f6,
+    #6366f1,
+    #8b5cf6
+  );
+}
+
+.reminders-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 18px;
+}
+
+.reminders-heading {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.reminders-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+
+  color: #fff;
+  font-size: 19px;
+
+  background: linear-gradient(135deg, #3b82f6, #6366f1);
+  border-radius: 14px;
+
+  box-shadow: 0 5px 14px rgba(59, 130, 246, 0.25);
+}
+
+.reminders-heading h5 {
+  margin: 0 0 4px;
+  color: #1e293b;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+
+.reminders-heading p {
+  margin: 0;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.reminders-count {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+
+  padding: 7px 12px;
+
+  color: #2563eb;
+  background: rgba(59, 130, 246, 0.10);
+  border: 1px solid rgba(59, 130, 246, 0.13);
+  border-radius: 30px;
+}
+
+.reminders-count span {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.reminders-count small {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Summary */
+
+.reminders-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-bottom: 15px;
+}
+
+.reminder-summary-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+
+  padding: 7px 11px;
+  border-radius: 9px;
+
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.reminder-summary-item.overdue {
+  color: #dc2626;
+  background: rgba(239, 68, 68, 0.09);
+}
+
+.reminder-summary-item.upcoming {
+  color: #d97706;
+  background: rgba(245, 158, 11, 0.11);
+}
+
+/* Reminder List */
+
+.reminders-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.reminder-item {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+
+  min-width: 0;
+  padding: 13px 14px;
+
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(148, 163, 184, 0.15);
+  border-radius: 13px;
+
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.reminder-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 16px rgba(15, 23, 42, 0.06);
+}
+
+.reminder-item.is-overdue {
+  border-left: 4px solid #ef4444;
+}
+
+.reminder-item.is-upcoming {
+  border-left: 4px solid #f59e0b;
+}
+
+.reminder-item-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+
+  border-radius: 11px;
+  font-size: 15px;
+}
+
+.is-overdue .reminder-item-icon {
+  color: #dc2626;
+  background: rgba(239, 68, 68, 0.10);
+}
+
+.is-upcoming .reminder-item-icon {
+  color: #d97706;
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.reminder-item-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.reminder-item-content strong {
+  display: block;
+  overflow: hidden;
+
+  color: #1e293b;
+  font-size: 13px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reminder-item-date {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  margin-top: 5px;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.reminder-status {
+  flex-shrink: 0;
+  padding: 6px 10px;
+
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.reminder-status.overdue {
+  color: #dc2626;
+  background: rgba(239, 68, 68, 0.10);
+}
+
+.reminder-status.upcoming {
+  color: #b45309;
+  background: rgba(245, 158, 11, 0.12);
+}
+
+/* =========================================================
+   DARK MODE
+========================================================= */
+
+[data-bs-theme="dark"] .reminders-container {
+  background: linear-gradient(
+    135deg,
+    rgba(30, 41, 59, 0.96),
+    rgba(30, 41, 59, 0.88)
+  );
+
+  border-color: rgba(96, 165, 250, 0.18);
+
+  box-shadow:
+    0 8px 28px rgba(0, 0, 0, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+[data-bs-theme="dark"] .reminders-heading h5 {
+  color: #f1f5f9;
+}
+
+[data-bs-theme="dark"] .reminders-heading p {
+  color: #94a3b8;
+}
+
+[data-bs-theme="dark"] .reminder-item {
+  background: rgba(15, 23, 42, 0.48);
+  border-color: rgba(148, 163, 184, 0.13);
+}
+
+[data-bs-theme="dark"] .reminder-item-content strong {
+  color: #e2e8f0;
+}
+
+[data-bs-theme="dark"] .reminder-item-date {
+  color: #94a3b8;
+}
+
+/* =========================================================
+   RESPONSIVE
+========================================================= */
+
+@media (max-width: 576px) {
+  .reminders-container {
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  .reminders-header {
+    align-items: flex-start;
+  }
+
+  .reminders-icon {
+    width: 40px;
+    height: 40px;
+    font-size: 16px;
+  }
+
+  .reminders-heading h5 {
+    font-size: 14px;
+  }
+
+  .reminder-item {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 11px;
+  }
+
+  .reminder-item-content {
+    flex: 1;
+    width: calc(100% - 55px);
+  }
+
+  .reminder-status {
+    margin-left: 48px;
+  }
+}

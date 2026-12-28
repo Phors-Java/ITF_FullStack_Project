@@ -1,0 +1,1534 @@
+
+/* =========================================================
+   MSM REPORT CENTER
+   Glassmorphism + Gradient UI
+   Light / Dark Theme
+   Khmer Official A4 Print
+========================================================= */
+
+/* 1. THEME VARIABLES
+========================================================= */
+
+:root {
+  --rr-primary: #4776e6;
+  --rr-primary-dark: #3158c8;
+  --rr-secondary: #8e54e9;
+  --rr-cyan: #22b8cf;
+  --rr-success: #20b486;
+  --rr-warning: #f5a623;
+  --rr-danger: #ef6677;
+
+  --rr-bg: #f3f6ff;
+  --rr-surface: rgba(255, 255, 255, 0.82);
+  --rr-surface-solid: #ffffff;
+  --rr-surface-soft: #f7f9ff;
+  --rr-border: rgba(112, 132, 180, 0.17);
+
+  --rr-text: #263451;
+  --rr-muted: #8290aa;
+  --rr-input-bg: rgba(255, 255, 255, 0.88);
+
+  --rr-shadow: 0 10px 35px rgba(43, 67, 125, 0.075);
+  --rr-shadow-hover: 0 16px 40px rgba(57, 82, 155, 0.13);
+
+  --rr-radius: 20px;
+  --rr-radius-sm: 13px;
+
+  --rr-font-kh: "Kantumruy Pro", "Battambang", sans-serif;
+  --rr-font-en: "Inter", "Segoe UI", sans-serif;
+}
+
+/* Dark theme */
+[data-theme="dark"],
+[data-bs-theme="dark"],
+.dark,
+.dark-mode,
+body.dark,
+body.dark-mode {
+  --rr-bg: #101827;
+  --rr-surface: rgba(29, 42, 65, 0.82);
+  --rr-surface-solid: #1d2a41;
+  --rr-surface-soft: #202f49;
+  --rr-border: rgba(164, 184, 222, 0.13);
+
+  --rr-text: #e7edfa;
+  --rr-muted: #9aaac5;
+  --rr-input-bg: rgba(18, 29, 48, 0.9);
+
+  --rr-shadow: 0 12px 35px rgba(0, 0, 0, 0.2);
+  --rr-shadow-hover: 0 18px 45px rgba(0, 0, 0, 0.3);
+}
+
+/* 2. MAIN PAGE
+========================================================= */
+
+.reports-page {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  padding: 26px 26px 110px;
+
+  color: var(--rr-text);
+  font-family: var(--rr-font-kh), var(--rr-font-en);
+
+  background:
+    radial-gradient(
+      circle at 5% 0%,
+      rgba(71, 118, 230, 0.11),
+      transparent 32%
+    ),
+    radial-gradient(
+      circle at 95% 8%,
+      rgba(142, 84, 233, 0.09),
+      transparent 28%
+    ),
+    var(--rr-bg);
+
+  transition:
+    background 0.25s ease,
+    color 0.25s ease;
+}
+
+.reports-page *,
+.reports-page *::before,
+.reports-page *::after {
+  box-sizing: border-box;
+}
+
+.reports-page button,
+.reports-page input,
+.reports-page select,
+.reports-page textarea {
+  font: inherit;
+}
+
+.reports-page button {
+  cursor: pointer;
+}
+
+/* Typography */
+
+.reports-page h1,
+.reports-page h2,
+.reports-page h3,
+.reports-page h4,
+.reports-page p {
+  margin-top: 0;
+}
+
+.reports-page h1,
+.reports-page h2,
+.reports-page h3,
+.reports-page h4 {
+  color: var(--rr-text);
+  font-weight: 750;
+}
+
+.reports-page p {
+  color: var(--rr-muted);
+}
+
+.repair-report-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+
+  margin-bottom: 7px;
+
+  color: var(--rr-primary);
+  font-family: var(--rr-font-en);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.35px;
+  text-transform: uppercase;
+}
+
+/* 3. PAGE HEADER
+========================================================= */
+
+.reports-page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+
+  position: relative;
+  overflow: hidden;
+
+  margin-bottom: 24px;
+  padding: 25px 28px;
+
+  border: 1px solid var(--rr-border);
+  border-radius: 24px;
+
+  background:
+    linear-gradient(
+      120deg,
+      rgba(71, 118, 230, 0.12),
+      rgba(142, 84, 233, 0.07),
+      var(--rr-surface)
+    );
+
+  box-shadow: var(--rr-shadow);
+
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.reports-page-heading::after {
+  content: "";
+
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  top: -125px;
+  right: 8%;
+
+  border-radius: 50%;
+  background: rgba(71, 118, 230, 0.1);
+  filter: blur(5px);
+
+  pointer-events: none;
+}
+
+.reports-page-title-group {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+
+.reports-page-title-icon {
+  display: grid;
+  place-items: center;
+
+  flex: 0 0 58px;
+  width: 58px;
+  height: 58px;
+
+  border-radius: 18px;
+
+  color: #fff;
+  font-size: 25px;
+
+  background: linear-gradient(135deg, #4776e6, #8e54e9);
+  box-shadow: 0 9px 22px rgba(91, 104, 221, 0.28);
+}
+
+/* Report page title — Khmer + English font */
+
+.reports-page .reports-page-title-group h1 {
+  font-family: "Kantumruy Pro", "Inter", "Segoe UI", sans-serif;
+  font-size: clamp(23px, 3vw, 30px);
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 1.5;
+}
+
+/* Glass Header */
+.reports-page-heading {
+  position: relative;
+  overflow: hidden;
+  padding: 24px 28px;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  border-radius: 22px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.78),
+    rgba(235, 243, 255, 0.48)
+  );
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  box-shadow:
+    0 8px 32px rgba(31, 58, 110, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+/* Dark Mode */
+[data-bs-theme="dark"] .reports-page-heading {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: linear-gradient(
+    135deg,
+    rgba(30, 41, 59, 0.78),
+    rgba(15, 23, 42, 0.58)
+  );
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Keep Khmer heading bold */
+.reports-page .reports-page-title-group h1 {
+  font-family: "Kantumruy Pro", "Inter", sans-serif;
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+.reports-page-title-group p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.reports-page-heading-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+
+  flex-shrink: 0;
+  padding: 10px 15px;
+
+  border: 1px solid var(--rr-border);
+  border-radius: 30px;
+
+  color: var(--rr-text);
+  background: var(--rr-surface);
+
+  font-family: var(--rr-font-en);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.reports-page-live-dot,
+.repair-report-note-dot {
+  width: 8px;
+  height: 8px;
+
+  border-radius: 50%;
+  background: #20c997;
+  box-shadow: 0 0 0 4px rgba(32, 201, 151, 0.12);
+}
+
+/* 4. GLASS PANELS
+========================================================= */
+
+.repair-report-filter-panel,
+.repair-report-export-bar,
+.repair-report-overview,
+.repair-report-editor,
+.repair-report-generic {
+  margin-bottom: 22px;
+  padding: 23px;
+
+  border: 1px solid var(--rr-border);
+  border-radius: var(--rr-radius);
+
+  background: var(--rr-surface);
+  box-shadow: var(--rr-shadow);
+
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.repair-report-filter-panel:hover,
+.repair-report-overview:hover,
+.repair-report-editor:hover {
+  border-color: rgba(100, 125, 220, 0.25);
+}
+
+/* Panel headings */
+
+.repair-report-panel-heading,
+.repair-report-overview-heading,
+.repair-report-editor-heading,
+.repair-report-export-bar,
+.repair-report-preview-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.repair-report-panel-heading h2,
+.repair-report-overview-heading h2,
+.repair-report-editor-heading h2,
+.repair-report-export-copy h2,
+.repair-report-preview-heading h2 {
+  margin: 0 0 5px;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.repair-report-panel-heading p,
+.repair-report-export-copy p,
+.repair-report-preview-heading p {
+  margin: 0;
+  font-size: 12px;
+}
+
+.repair-report-filter-icon {
+  display: grid;
+  place-items: center;
+
+  flex: 0 0 43px;
+  width: 43px;
+  height: 43px;
+
+  border-radius: 14px;
+
+  color: #4776e6;
+  background: linear-gradient(
+    135deg,
+    rgba(71, 118, 230, 0.14),
+    rgba(142, 84, 233, 0.13)
+  );
+
+  font-size: 19px;
+}
+
+/* 5. FILTERS & INPUTS
+========================================================= */
+
+.repair-report-filter-top {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+
+  margin-top: 22px;
+}
+
+.repair-report-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  min-width: 0;
+  margin-bottom: 15px;
+
+  color: var(--rr-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.repair-report-field > span:first-child {
+  color: var(--rr-text);
+}
+
+.repair-report-field input,
+.repair-report-field select,
+.repair-report-field textarea {
+  display: block;
+
+  width: 100%;
+  min-width: 0;
+  min-height: 43px;
+
+  padding: 10px 13px;
+
+  border: 1px solid var(--rr-border);
+  border-radius: var(--rr-radius-sm);
+  outline: none;
+
+  color: var(--rr-text);
+  background: var(--rr-input-bg);
+
+  font-size: 13px;
+  font-weight: 500;
+
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease;
+}
+
+.repair-report-field textarea {
+  min-height: 100px;
+  line-height: 1.8;
+  resize: vertical;
+}
+
+.repair-report-field input::placeholder,
+.repair-report-field textarea::placeholder {
+  color: var(--rr-muted);
+  opacity: 0.75;
+}
+
+.repair-report-field input:focus,
+.repair-report-field select:focus,
+.repair-report-field textarea:focus {
+  border-color: var(--rr-primary);
+  box-shadow: 0 0 0 3px rgba(71, 118, 230, 0.13);
+}
+
+.repair-report-field select option {
+  color: #263451;
+  background: #fff;
+}
+
+.repair-report-field small {
+  color: var(--rr-muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.repair-report-filter-submit {
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 15px;
+}
+
+.repair-report-filter-submit .repair-report-button {
+  width: 100%;
+}
+
+.repair-report-filter-note {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  margin-top: 7px;
+  padding: 12px 15px;
+
+  border: 1px solid rgba(71, 118, 230, 0.15);
+  border-radius: 12px;
+
+  color: var(--rr-text);
+  background: rgba(71, 118, 230, 0.055);
+
+  font-size: 12px;
+}
+
+.repair-report-note-muted {
+  margin-left: auto;
+  color: var(--rr-muted);
+}
+
+.repair-report-filter-note strong {
+  color: var(--rr-primary);
+  font-family: var(--rr-font-en);
+}
+
+/* 6. BUTTONS
+========================================================= */
+
+.repair-report-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  min-height: 41px;
+  padding: 10px 16px;
+
+  border: 1px solid transparent;
+  border-radius: 12px;
+
+  font-family: var(--rr-font-en), var(--rr-font-kh);
+  font-size: 12px;
+  font-weight: 750;
+  white-space: nowrap;
+
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    filter 0.2s ease,
+    background 0.2s ease;
+}
+
+.repair-report-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.035);
+}
+
+.repair-report-button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.repair-report-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.repair-report-button.primary {
+  color: #fff;
+  background: linear-gradient(120deg, #4776e6, #7655e8);
+  box-shadow: 0 6px 17px rgba(71, 118, 230, 0.23);
+}
+
+.repair-report-button.primary:hover:not(:disabled) {
+  box-shadow: 0 10px 23px rgba(71, 118, 230, 0.32);
+}
+
+.repair-report-button.secondary {
+  color: var(--rr-text);
+  border-color: var(--rr-border);
+  background: var(--rr-surface-solid);
+  box-shadow: 0 3px 10px rgba(30, 50, 90, 0.04);
+}
+
+.repair-report-button.secondary:hover:not(:disabled) {
+  border-color: rgba(71, 118, 230, 0.35);
+  background: rgba(71, 118, 230, 0.07);
+}
+
+.repair-report-text-button {
+  align-self: flex-start;
+
+  padding: 6px 0;
+  border: 0;
+
+  color: var(--rr-danger);
+  background: transparent;
+
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* 7. EXPORT BAR
+========================================================= */
+
+.repair-report-export-bar {
+  align-items: center;
+
+  background: linear-gradient(
+    110deg,
+    rgba(71, 118, 230, 0.11),
+    rgba(142, 84, 233, 0.08),
+    var(--rr-surface)
+  );
+}
+
+.repair-report-export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 9px;
+}
+
+/* 8. OVERVIEW / KPI CARDS
+========================================================= */
+
+.repair-report-overview-heading {
+  margin-bottom: 19px;
+}
+
+.repair-report-overview-period {
+  padding: 9px 13px;
+
+  border: 1px solid var(--rr-border);
+  border-radius: 30px;
+
+  color: var(--rr-primary);
+  background: rgba(71, 118, 230, 0.07);
+
+  font-family: var(--rr-font-en);
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.repair-report-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.repair-report-summary-card {
+  position: relative;
+  min-height: 125px;
+
+  padding: 17px 18px;
+  overflow: hidden;
+
+  border: 1px solid var(--rr-border);
+  border-radius: 17px;
+
+  background: var(--rr-surface-solid);
+  box-shadow: 0 5px 18px rgba(40, 60, 110, 0.045);
+
+  transition:
+    transform 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.repair-report-summary-card::after {
+  content: "";
+
+  position: absolute;
+  right: -22px;
+  bottom: -35px;
+
+  width: 100px;
+  height: 100px;
+
+  border-radius: 50%;
+  background: var(--card-glow, rgba(71, 118, 230, 0.1));
+
+  filter: blur(1px);
+  pointer-events: none;
+}
+
+.repair-report-summary-card:hover {
+  transform: translateY(-5px);
+  box-shadow: var(--rr-shadow-hover);
+}
+
+.repair-report-summary-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+
+  color: var(--rr-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.repair-report-summary-icon {
+  display: grid;
+  place-items: center;
+
+  flex: 0 0 37px;
+  width: 37px;
+  height: 37px;
+
+  border-radius: 12px;
+
+  color: var(--card-color, #4776e6);
+  background: var(--card-glow, rgba(71, 118, 230, 0.12));
+
+  font-size: 17px;
+}
+
+.repair-report-summary-card > strong {
+  display: block;
+  position: relative;
+  z-index: 1;
+
+  margin-top: 10px;
+
+  color: var(--rr-text);
+  font-family: var(--rr-font-en);
+  font-size: 30px;
+  font-weight: 850;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+/* KPI colors */
+
+.tone-blue {
+  --card-color: #4776e6;
+  --card-glow: rgba(71, 118, 230, 0.12);
+  border-top: 3px solid #4776e6;
+}
+
+.tone-violet {
+  --card-color: #8e54e9;
+  --card-glow: rgba(142, 84, 233, 0.12);
+  border-top: 3px solid #8e54e9;
+}
+
+.tone-cyan {
+  --card-color: #20b8d5;
+  --card-glow: rgba(32, 184, 213, 0.12);
+  border-top: 3px solid #20b8d5;
+}
+
+.tone-indigo {
+  --card-color: #6574cd;
+  --card-glow: rgba(101, 116, 205, 0.12);
+  border-top: 3px solid #6574cd;
+}
+
+.tone-amber {
+  --card-color: #e6a23c;
+  --card-glow: rgba(230, 162, 60, 0.13);
+  border-top: 3px solid #e6a23c;
+}
+
+.tone-orange {
+  --card-color: #ee8744;
+  --card-glow: rgba(238, 135, 68, 0.13);
+  border-top: 3px solid #ee8744;
+}
+
+.tone-green {
+  --card-color: #20b486;
+  --card-glow: rgba(32, 180, 134, 0.12);
+  border-top: 3px solid #20b486;
+}
+
+.tone-teal {
+  --card-color: #18a999;
+  --card-glow: rgba(24, 169, 153, 0.12);
+  border-top: 3px solid #18a999;
+}
+
+/* 9. EDITOR
+========================================================= */
+
+.repair-report-editor {
+  padding: 0;
+  overflow: hidden;
+}
+
+.repair-report-editor-heading {
+  padding: 22px 24px;
+
+  border-bottom: 1px solid var(--rr-border);
+
+  background: linear-gradient(
+    110deg,
+    rgba(71, 118, 230, 0.09),
+    rgba(142, 84, 233, 0.055)
+  );
+}
+
+.repair-report-editor-heading h2 {
+  margin: 0 0 5px;
+}
+
+.repair-report-editor-heading p {
+  margin: 0;
+  font-size: 12px;
+}
+
+.repair-report-editor-section {
+  padding: 22px 24px;
+  border-bottom: 1px solid var(--rr-border);
+}
+
+.repair-report-editor-section:last-child {
+  border-bottom: 0;
+}
+
+.repair-report-editor-section-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+
+  margin-bottom: 19px;
+}
+
+.repair-report-section-number {
+  display: grid;
+  place-items: center;
+
+  flex: 0 0 39px;
+  width: 39px;
+  height: 39px;
+
+  border-radius: 12px;
+
+  color: #fff;
+  background: linear-gradient(135deg, #4776e6, #8e54e9);
+
+  font-family: var(--rr-font-en);
+  font-size: 12px;
+  font-weight: 800;
+
+  box-shadow: 0 5px 13px rgba(71, 118, 230, 0.2);
+}
+
+.repair-report-editor-section-heading h3 {
+  margin: 1px 0 4px;
+  font-size: 15px;
+}
+
+.repair-report-editor-section-heading p {
+  margin: 0;
+  font-size: 11px;
+}
+
+.repair-report-editor-section-content {
+  padding-left: 52px;
+}
+
+.repair-report-editor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 18px;
+}
+
+.repair-report-editor-grid .field-full {
+  grid-column: 1 / -1;
+}
+
+/* 10. PREVIEW HEADING
+========================================================= */
+
+.repair-report-preview-heading {
+  margin: 28px 0 17px;
+  padding: 17px 20px;
+
+  border: 1px solid var(--rr-border);
+  border-radius: 16px;
+
+  background: var(--rr-surface);
+  box-shadow: var(--rr-shadow);
+}
+
+.repair-report-preview-heading h2 {
+  margin: 0 0 4px;
+  font-size: 19px;
+}
+
+.repair-report-preview-heading p {
+  margin: 0;
+  font-size: 12px;
+}
+
+.repair-report-a4-label {
+  padding: 9px 14px;
+
+  border: 1px solid rgba(71, 118, 230, 0.2);
+  border-radius: 9px;
+
+  color: var(--rr-primary);
+  background: rgba(71, 118, 230, 0.08);
+
+  font-family: var(--rr-font-en);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* 11. A4 DOCUMENT PREVIEW
+========================================================= */
+
+.repair-report-document {
+  width: 210mm;
+  max-width: 100%;
+  min-height: 297mm;
+
+  margin: 0 auto 35px;
+  padding: 18mm 17mm;
+
+  border: 1px solid #e2e5eb;
+  border-radius: 3px;
+
+  color: #111 !important;
+  background: #fff !important;
+
+  box-shadow: 0 12px 45px rgba(20, 35, 70, 0.13);
+
+  font-family: "Khmer OS Battambang", "Kantumruy Pro", sans-serif;
+  font-size: 12px;
+  line-height: 1.85;
+}
+
+/* Keep all A4 document text black */
+.reports-page .repair-report-document,
+.reports-page .repair-report-document * {
+  color: #111 !important;
+}
+
+.repair-report-header {
+  position: relative;
+  margin-bottom: 19px;
+  text-align: center;
+}
+
+.repair-report-logo,
+.repair-report-logo-placeholder {
+  position: absolute;
+  top: 0;
+  left: 0;
+
+  width: 65px;
+  height: 65px;
+
+  object-fit: contain;
+}
+
+.repair-report-logo-placeholder {
+  display: grid;
+  place-items: center;
+
+  border: 1px dashed #c9c9c9;
+
+  color: #999 !important;
+  font-family: Arial, sans-serif;
+  font-size: 10px;
+}
+
+.repair-report-national-heading {
+  padding-top: 1px;
+
+  text-align: center;
+
+  font-family: "Khmer OS Muol Light", "Khmer OS Battambang", serif;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.7;
+}
+
+.repair-report-national-heading p {
+  margin: 0;
+  color: #111 !important;
+}
+
+.repair-report-national-underline {
+  margin-top: 1px;
+  font-size: 14px;
+}
+
+.repair-report-institute-name {
+  margin-top: 9px;
+
+  font-family: "Khmer OS Muol Light", serif;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.repair-report-office-name {
+  margin-top: 3px;
+  font-size: 12px;
+}
+
+.repair-report-main-title {
+  margin: 16px 0 3px;
+
+  text-align: center;
+
+  font-family: "Khmer OS Muol Light", serif;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.repair-report-subtitle {
+  max-width: 100%;
+
+  margin: 0 auto 5px;
+
+  text-align: center;
+
+  font-family: "Khmer OS Battambang", sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.8;
+}
+
+.repair-report-school-year {
+  margin: 4px 0 15px;
+  text-align: center;
+  font-size: 12px;
+}
+
+/* Document sections */
+
+.repair-report-section {
+  margin-top: 13px;
+  page-break-inside: auto;
+}
+
+.repair-report-section h3 {
+  margin: 0 0 5px;
+
+  color: #111 !important;
+
+  font-family: "Khmer OS Muol Light", serif;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.repair-report-paragraph {
+  margin: 0;
+
+  text-align: justify;
+  text-indent: 25px;
+
+  line-height: 1.9;
+  white-space: normal;
+}
+
+.repair-report-paragraph.preserve-lines {
+  white-space: pre-line;
+}
+
+.repair-report-subsection {
+  margin-top: 9px;
+}
+
+.repair-report-subsection h4 {
+  margin: 5px 0;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Document table */
+
+.repair-report-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.repair-report-table {
+  width: 100%;
+
+  border-collapse: collapse;
+  table-layout: fixed;
+
+  color: #111 !important;
+
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.repair-report-table th,
+.repair-report-table td {
+  padding: 6px 5px;
+
+  border: 1px solid #333 !important;
+
+  color: #111 !important;
+
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+.repair-report-table th {
+  text-align: center;
+  font-weight: 700;
+  background: #f5f5f5 !important;
+}
+
+.repair-report-table td.text-center {
+  text-align: center;
+}
+
+/* Date and signatures */
+
+.repair-report-date {
+  margin-top: 23px;
+  text-align: right;
+  line-height: 1.8;
+}
+
+.repair-report-signatures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 25px;
+
+  margin-top: 28px;
+
+  text-align: center;
+}
+
+.repair-report-signatures > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.repair-report-signatures strong {
+  margin-bottom: 5px;
+  font-size: 12px;
+}
+
+.repair-report-signatures span {
+  font-size: 11px;
+}
+
+.repair-report-signature-space {
+  height: 62px;
+}
+
+/* 12. GENERIC REPORT
+========================================================= */
+
+.repair-report-generic-heading {
+  margin-bottom: 17px;
+}
+
+.repair-report-generic-heading h3 {
+  margin: 0;
+  font-size: 19px;
+}
+
+.repair-report-generic-summary {
+  padding: 15px;
+  overflow: auto;
+
+  border: 1px solid var(--rr-border);
+  border-radius: 12px;
+
+  color: var(--rr-text);
+  background: var(--rr-surface-soft);
+
+  font-size: 12px;
+}
+
+.repair-report-generic .table {
+  margin-bottom: 0;
+
+  color: var(--rr-text);
+  border-color: var(--rr-border);
+}
+
+.repair-report-generic .table th {
+  color: var(--rr-text);
+  background: var(--rr-surface-soft);
+}
+
+.repair-report-generic .table td {
+  color: var(--rr-text);
+  background: transparent;
+}
+
+.repair-report-empty {
+  padding: 25px;
+  text-align: center;
+}
+
+/* 13. ERROR / LOADING
+========================================================= */
+
+.repair-report-error {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  margin-bottom: 18px;
+  padding: 15px 18px;
+
+  border: 1px solid rgba(239, 102, 119, 0.25);
+  border-radius: 13px;
+
+  color: #d84d60;
+  background: rgba(239, 102, 119, 0.08);
+
+  font-size: 12px;
+}
+
+.repair-report-error strong {
+  font-size: 13px;
+}
+
+.repair-report-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+
+  margin: 15px 0;
+  padding: 18px;
+
+  border: 1px solid var(--rr-border);
+  border-radius: 14px;
+
+  color: var(--rr-muted);
+  background: var(--rr-surface);
+
+  font-size: 12px;
+}
+
+.repair-report-spinner {
+  width: 19px;
+  height: 19px;
+
+  border: 2px solid rgba(71, 118, 230, 0.2);
+  border-top-color: var(--rr-primary);
+  border-radius: 50%;
+
+  animation: rr-spin 0.7s linear infinite;
+}
+
+@keyframes rr-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 14. RESPONSIVE
+========================================================= */
+
+@media (max-width: 1100px) {
+  .repair-report-summary-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .repair-report-filter-top {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .repair-report-document {
+    padding: 15mm 13mm;
+  }
+}
+
+@media (max-width: 768px) {
+  .reports-page {
+    padding: 16px 13px 100px;
+  }
+
+  .reports-page-heading {
+    align-items: flex-start;
+    padding: 19px;
+  }
+
+  .reports-page-title-group {
+    gap: 12px;
+  }
+
+  .reports-page-title-icon {
+    flex-basis: 47px;
+    width: 47px;
+    height: 47px;
+
+    border-radius: 14px;
+    font-size: 21px;
+  }
+
+  .reports-page-heading-meta {
+    display: none;
+  }
+
+  .repair-report-filter-panel,
+  .repair-report-overview {
+    padding: 17px;
+  }
+
+  .repair-report-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .repair-report-summary-card {
+    min-height: 110px;
+    padding: 13px;
+  }
+
+  .repair-report-summary-card > strong {
+    font-size: 26px;
+  }
+
+  .repair-report-export-bar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .repair-report-export-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .repair-report-button {
+    min-height: 39px;
+    padding: 9px 12px;
+    font-size: 11px;
+  }
+
+  .repair-report-editor-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .repair-report-editor-section {
+    padding: 18px;
+  }
+
+  .repair-report-editor-section-content {
+    padding-left: 0;
+  }
+
+  .repair-report-preview-heading {
+    align-items: flex-start;
+  }
+
+  .repair-report-document {
+    width: 100%;
+    min-height: auto;
+    padding: 25px 20px;
+    font-size: 11px;
+  }
+
+  .repair-report-logo,
+  .repair-report-logo-placeholder {
+    width: 48px;
+    height: 48px;
+  }
+
+  .repair-report-table {
+    font-size: 9px;
+  }
+
+  .repair-report-table th,
+  .repair-report-table td {
+    padding: 4px 3px;
+  }
+}
+
+@media (max-width: 520px) {
+  .repair-report-filter-top,
+  .repair-report-editor-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .repair-report-editor-grid .field-full {
+    grid-column: auto;
+  }
+
+  .repair-report-filter-submit {
+    padding-bottom: 0;
+  }
+
+  .repair-report-filter-submit .repair-report-button {
+    width: 100%;
+  }
+
+  .repair-report-overview-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .repair-report-signatures {
+    gap: 12px;
+  }
+
+  .repair-report-main-title {
+    font-size: 16px;
+  }
+
+  .repair-report-national-heading {
+    font-size: 12px;
+  }
+}
+
+/* 15. PRINT — A4 DOCUMENT ONLY
+========================================================= */
+
+@page {
+  size: A4 portrait;
+  margin: 14mm 15mm;
+}
+
+@media print {
+  html,
+  body {
+    width: 210mm !important;
+    min-width: 0 !important;
+
+    margin: 0 !important;
+    padding: 0 !important;
+
+    overflow: visible !important;
+
+    color: #111 !important;
+    background: #fff !important;
+
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  /* Hide the application UI */
+  body * {
+    visibility: hidden !important;
+  }
+
+  /* Show only the A4 report */
+  #repair-report-print,
+  #repair-report-print * {
+    visibility: visible !important;
+  }
+
+  #repair-report-print {
+    position: absolute !important;
+
+    top: 0 !important;
+    left: 0 !important;
+
+    width: 180mm !important;
+    max-width: none !important;
+    min-height: 0 !important;
+
+    margin: 0 !important;
+    padding: 0 !important;
+
+    border: 0 !important;
+    border-radius: 0 !important;
+
+    box-shadow: none !important;
+
+    color: #111 !important;
+    background: #fff !important;
+
+    font-family: "Khmer OS Battambang", "Kantumruy Pro", sans-serif !important;
+    font-size: 11px !important;
+  }
+
+  #repair-report-print * {
+    color: #111 !important;
+
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  .repair-report-table-wrap {
+    overflow: visible !important;
+  }
+
+  .repair-report-table {
+    width: 100% !important;
+    table-layout: fixed !important;
+
+    font-size: 9px !important;
+    page-break-inside: auto;
+  }
+
+  .repair-report-table tr {
+    page-break-inside: avoid;
+    page-break-after: auto;
+  }
+
+  .repair-report-table th,
+  .repair-report-table td {
+    border: 1px solid #333 !important;
+    padding: 5px 4px !important;
+    background: #fff !important;
+  }
+
+  .repair-report-table th {
+    background: #f1f1f1 !important;
+  }
+
+  .repair-report-header,
+  .repair-report-section h3,
+  .repair-report-subsection h4 {
+    page-break-after: avoid;
+  }
+
+  .repair-report-logo,
+  .repair-report-logo-placeholder {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .repair-report-date,
+  .repair-report-signatures {
+    page-break-inside: avoid;
+  }
+
+  .repair-report-section {
+    page-break-inside: auto;
+  }
+
+  .repair-report-signatures {
+    margin-top: 22px !important;
+  }
+
+  .repair-report-signature-space {
+    height: 55px !important;
+  }
+
+  .repair-report-document {
+    width: 180mm !important;
+  }
+
+  /* Hide controls, panels and navigation elements */
+  .d-print-none,
+  .reports-page-heading,
+  .repair-report-filter-panel,
+  .repair-report-export-bar,
+  .repair-report-overview,
+  .repair-report-editor,
+  .repair-report-preview-heading,
+  .repair-report-error,
+  .repair-report-loading {
+    display: none !important;
+  }
+}

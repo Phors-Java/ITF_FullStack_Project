@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -144,7 +144,10 @@ Route::prefix('v1/repairs')
     ->middleware(['auth:sanctum', EnsureUserIsActive::class])
     ->group(function () {
 
-        $c = \App\Modules\Repairs\Controllers\RepairController::class;
+       $c = \App\Modules\Repairs\Controllers\RepairController::class;
+
+// Report and Options ត្រូវនៅមុន {ticket}
+    Route::get('report', [$c, 'report']);
 
         // Options ត្រូវនៅមុន {ticket}
         Route::put('options', [$c, 'savePublicOptions']);
@@ -167,11 +170,14 @@ Route::get('{ticket}/photo', [$c, 'photo'])
 | Public Repair Request - QR
 |--------------------------------------------------------------------------
 */
-Route::prefix('v1/repairs')->middleware(['auth:sanctum', EnsureUserIsActive::class])->group(function () {
-    $c = \App\Modules\Repairs\Controllers\RepairController::class;
 
+Route::prefix('v1/repairs')->middleware(['auth:sanctum', EnsureUserIsActive::class])->group(function () {
+   
+$c = \App\Modules\Repairs\Controllers\RepairController::class;
+   
     Route::get('/', [$c, 'index']);
     Route::post('/', [$c, 'store']);
+ 
 
     // ដាក់ options មុន {ticket}
     Route::put('options', [$c, 'savePublicOptions']);
@@ -203,8 +209,12 @@ Route::prefix('v1/repairs')->middleware([
     'auth:sanctum',
     EnsureUserIsActive::class
 ])->group(function () use ($repairController) {
+   
     Route::get('/', [$repairController, 'index']);
-    Route::post('/', [$repairController, 'store']);
+   
+    Route::patch('{ticket}/start', [
+    $repairController,
+    'start'])->whereNumber('ticket');
 
     Route::patch('{ticket}/complete', [$repairController, 'complete']);
     Route::patch('{ticket}/return', [$repairController, 'giveBack']);

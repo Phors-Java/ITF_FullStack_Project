@@ -109,3 +109,59 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+/* =====================================
+   MSM LANGUAGE SWITCH BUTTON
+===================================== */
+
+.language-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--brand, #0d6efd);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--brand, #0d6efd);
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+
+.language-switch:hover {
+  background: var(--brand, #0d6efd);
+  color: #fff;
+  border-color: var(--brand, #0d6efd);
+}
+
+.language-switch:focus-visible {
+  outline: 2px solid var(--brand, #0d6efd);
+  outline-offset: 3px;
+}
+/* =====================================
+   MSM LANGUAGE SWITCH BUTTON
+   Dynamic Branding Color
+===================================== */
+
+.language-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px solid var(--brand, #0d6efd);
+  border-radius: 10px;
+  color: var(--brand, #0d6efd);
+  background: transparent;
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+
+.language-switch:hover {
+  color: #fff;
+  background: var(--brand, #0d6efd);
+  border-color: var(--brand, #0d6efd);
+}
+
+.language-switch:focus-visible {
+  outline: 2px solid var(--brand, #0d6efd);
+  outline-offset: 3px;
+}
