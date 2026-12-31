@@ -1,4 +1,15 @@
 
+/* =========================================================
+   MSM APP — CLEAN CSS
+   Vite Starter + Language Dropdown + Theme Dropdown
+   Light / Dark + Dynamic Branding
+========================================================= */
+
+
+/* =========================================================
+   VITE STARTER COMPONENTS
+========================================================= */
+
 .counter {
   font-size: 16px;
   padding: 5px 10px;
@@ -189,105 +200,16 @@
   }
 }
 
-/* =========================================
+
+/* =========================================================
    MSM LANGUAGE DROPDOWN
-   Khmer 🇰🇭 / English 🇬🇧
-   Dynamic Branding + Light / Dark
-========================================= */
+   Khmer / English + Glassmorphism + Dynamic Branding
+========================================================= */
 
 .language-dropdown {
   position: relative;
 }
 
-.language-switch {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border: 1px solid var(--brand, #0d6efd);
-  border-radius: 10px;
-  color: var(--brand, #0d6efd);
-  background: transparent;
-  cursor: pointer;
-  transition: all .2s ease;
-}
-
-.language-switch:hover,
-.language-switch:focus {
-  color: #fff;
-  background: var(--brand, #0d6efd);
-  border-color: var(--brand, #0d6efd);
-}
-
-.language-switch:focus-visible {
-  outline: 2px solid var(--brand, #0d6efd);
-  outline-offset: 3px;
-}
-
-.language-menu {
-  min-width: 155px;
-  padding: 6px;
-  margin-top: 8px !important;
-  border: 1px solid var(--bs-border-color);
-  border-radius: 12px;
-  background: var(--bs-body-bg);
-  color: var(--bs-body-color);
-  box-shadow: 0 8px 25px rgba(0, 0, 0, .12);
-  animation: languageDropdown .18s ease;
-}
-
-.language-menu .dropdown-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  color: var(--bs-body-color);
-  background: transparent;
-  transition: all .2s ease;
-}
-
-.language-menu .dropdown-item:hover {
-  color: var(--brand, #0d6efd);
-  background: color-mix(
-    in srgb,
-    var(--brand, #0d6efd) 12%,
-    transparent
-  );
-}
-
-.language-menu .dropdown-item.active {
-  color: var(--brand, #0d6efd);
-  background: color-mix(
-    in srgb,
-    var(--brand, #0d6efd) 14%,
-    transparent
-  );
-}
-
-@keyframes languageDropdown {
-  from {
-    opacity: 0;
-    transform: translateY(-5px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-
-/* =========================================
-   MSM MODERN LANGUAGE DROPDOWN
-   Flag + Glassmorphism + Dynamic Branding
-========================================= */
-
-.language-dropdown {
-  position: relative;
-}
-
-/* Main Button */
 .language-switch {
   display: inline-flex;
   align-items: center;
@@ -323,15 +245,20 @@
   );
 }
 
+.language-switch:focus-visible {
+  outline: 2px solid var(--brand, #0d6efd);
+  outline-offset: 3px;
+}
+
 .language-flag {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 25px;
   height: 22px;
-  font-size: 19px;
   line-height: 1;
   border-radius: 5px;
+  object-fit: cover;
   overflow: hidden;
 }
 
@@ -348,7 +275,8 @@
   transform: rotate(180deg);
 }
 
-/* Dropdown Panel */
+/* Language Dropdown Panel */
+
 .language-menu {
   min-width: 205px;
   margin-top: 10px !important;
@@ -357,16 +285,16 @@
   border-radius: 15px;
   background: color-mix(
     in srgb,
-    var(--bs-body-bg) 92%,
+    var(--bs-body-bg) 94%,
     transparent
   );
+  color: var(--bs-body-color);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   box-shadow: 0 12px 35px rgba(0, 0, 0, .14);
   animation: languageMenuShow .2s ease;
 }
 
-/* Options */
 .language-menu .dropdown-item {
   display: flex;
   align-items: center;
@@ -389,7 +317,6 @@
   transform: translateX(2px);
 }
 
-/* Selected Language */
 .language-menu .dropdown-item.active {
   color: var(--brand, #0d6efd);
   background: color-mix(
@@ -397,18 +324,6 @@
     var(--brand, #0d6efd) 13%,
     transparent
   );
-}
-
-.language-option-flag {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 35px;
-  height: 35px;
-  flex-shrink: 0;
-  border-radius: 9px;
-  background: var(--bs-tertiary-bg);
-  font-size: 23px;
 }
 
 .language-option-text {
@@ -431,7 +346,6 @@
   font-size: 17px;
 }
 
-/* Animation */
 @keyframes languageMenuShow {
   from {
     opacity: 0;
@@ -444,9 +358,273 @@
   }
 }
 
-/* Mobile */
+
+/* =========================================================
+   MSM THEME DROPDOWN
+   Auto / Light / Dark + Glassmorphism
+========================================================= */
+
+.theme-dropdown {
+  position: relative;
+}
+
+/* Main Theme Button */
+
+.theme-dropdown .theme-switch {
+  min-height: 42px;
+  padding: 8px 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 1px solid var(--brand, #0d6efd);
+  border-radius: 12px;
+  color: var(--bs-body-color);
+  background: var(--bs-body-bg);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .06);
+  transition: all .25s ease;
+}
+
+.theme-dropdown .theme-switch:hover,
+.theme-dropdown .theme-switch[aria-expanded="true"] {
+  color: var(--brand, #0d6efd);
+  border-color: var(--brand, #0d6efd);
+  background: color-mix(
+    in srgb,
+    var(--brand, #0d6efd) 9%,
+    var(--bs-body-bg)
+  );
+  box-shadow: 0 5px 15px color-mix(
+    in srgb,
+    var(--brand, #0d6efd) 18%,
+    transparent
+  );
+}
+
+.theme-switch:focus-visible {
+  outline: 2px solid var(--brand, #0d6efd);
+  outline-offset: 3px;
+}
+
+.theme-dropdown .theme-switch-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  color: var(--brand, #0d6efd);
+  background: color-mix(
+    in srgb,
+    var(--brand, #0d6efd) 12%,
+    transparent
+  );
+  border-radius: 8px;
+}
+
+.theme-switch-label {
+  white-space: nowrap;
+}
+
+.theme-dropdown .theme-chevron {
+  font-size: 11px;
+  opacity: .7;
+  transition: transform .25s ease;
+}
+
+.theme-dropdown .theme-switch[aria-expanded="true"] .theme-chevron {
+  transform: rotate(180deg);
+}
+
+/* Theme Dropdown Panel */
+
+.theme-dropdown .theme-menu {
+  width: 300px;
+  min-width: 300px;
+  margin-top: 10px !important;
+  padding: 10px;
+  overflow: hidden;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 16px;
+  color: var(--bs-body-color);
+  background: color-mix(
+    in srgb,
+    var(--bs-body-bg) 94%,
+    transparent
+  );
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 12px 35px rgba(0, 0, 0, .14);
+  animation: themeMenuShow .2s ease;
+}
+
+/* Theme Dropdown Header */
+
+.theme-dropdown .theme-menu-heading {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 5px !important;
+  padding: 12px 13px 14px !important;
+  margin-bottom: 8px !important;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.theme-dropdown .theme-menu-title {
+  display: block !important;
+  width: 100%;
+  line-height: 1.5;
+}
+
+.theme-dropdown .theme-menu-subtitle {
+  display: block !important;
+  width: 100%;
+  line-height: 1.5;
+  white-space: normal !important;
+}
+
+/* Theme Options */
+
+.theme-dropdown .theme-menu .dropdown-item.theme-option {
+  display: grid !important;
+  grid-template-columns: 38px minmax(0, 1fr) 20px !important;
+  align-items: center !important;
+  gap: 10px !important;
+  width: 100%;
+  min-height: 52px;
+  padding: 9px 10px !important;
+  margin: 4px 0 !important;
+  white-space: normal !important;
+  text-align: left;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  color: var(--bs-body-color);
+  background: transparent;
+  transition: all .2s ease;
+}
+
+.theme-dropdown .theme-menu .dropdown-item.theme-option:hover {
+  color: var(--brand, #0d6efd);
+  background: color-mix(
+    in srgb,
+    var(--brand, #0d6efd) 9%,
+    var(--bs-body-bg)
+  );
+  transform: translateX(2px);
+}
+
+.theme-dropdown .theme-menu .dropdown-item.theme-option.active {
+  color: var(--brand, #0d6efd);
+  background: color-mix(
+    in srgb,
+    var(--brand, #0d6efd) 12%,
+    var(--bs-body-bg)
+  );
+  border-color: color-mix(
+    in srgb,
+    var(--brand, #0d6efd) 25%,
+    transparent
+  );
+}
+
+/* Theme Option Icon */
+
+.theme-dropdown .theme-option-icon {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  color: var(--brand, #0d6efd);
+  background: var(--bs-tertiary-bg);
+}
+
+/* Theme Option Text */
+
+.theme-dropdown .theme-option-text {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  min-width: 0;
+  width: 100%;
+  white-space: normal !important;
+  line-height: 1.4;
+}
+
+.theme-dropdown .theme-option-text strong {
+  display: block !important;
+  width: 100%;
+  white-space: nowrap !important;
+}
+
+.theme-dropdown .theme-option-text small {
+  display: block !important;
+  width: 100%;
+  white-space: normal !important;
+  line-height: 1.4;
+}
+
+/* Selected Check */
+
+.theme-dropdown .theme-check {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--brand, #0d6efd);
+}
+
+/* Theme Dropdown Footer */
+
+.theme-dropdown .theme-menu-footer {
+  display: flex !important;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 12px 10px 5px;
+  margin-top: 8px;
+  border-top: 1px solid var(--bs-border-color);
+  color: var(--bs-secondary-color);
+  white-space: normal;
+}
+
+/* Theme Animation */
+
+@keyframes themeMenuShow {
+  from {
+    opacity: 0;
+    transform: translateY(-7px) scale(.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+
+/* =========================================================
+   DARK MODE DROPDOWN SHADOW
+========================================================= */
+
+[data-bs-theme="dark"] .language-menu,
+[data-bs-theme="dark"] .theme-menu {
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .35);
+}
+
+
+/* =========================================================
+   RESPONSIVE
+========================================================= */
+
 @media (max-width: 576px) {
-  .language-switch {
+  .language-switch,
+  .theme-switch {
     gap: 6px;
     padding: 7px 9px;
   }
@@ -454,4 +632,1075 @@
   .language-menu {
     min-width: 190px;
   }
+
+  .theme-switch-label {
+    display: none;
+  }
+
+  .theme-dropdown .theme-menu {
+    width: 280px;
+    min-width: 280px;
+  }
+}
+
+/* =========================================================
+   MSM SIDEBAR MENU BUTTONS
+   Dynamic Sidebar Color + Light / Dark Mode
+========================================================= */
+
+/* Sidebar Navigation */
+.app-sidebar .side-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% - 16px);
+  margin: 3px 8px;
+  padding: 10px 12px;
+
+  color: var(--bs-body-color);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 10px;
+
+  text-decoration: none;
+  cursor: pointer;
+
+  transition:
+    color .22s ease,
+    background .22s ease,
+    border-color .22s ease,
+    box-shadow .22s ease,
+    transform .22s ease;
+}
+
+/* Sidebar Icons */
+.app-sidebar .side-link i,
+.app-sidebar .side-link svg {
+  flex-shrink: 0;
+  transition: color .22s ease, transform .22s ease;
+}
+
+/* Hover */
+.app-sidebar .side-link:hover {
+  color: var(--msm-sidebar-brand, #0d6efd) !important;
+
+  background: linear-gradient(
+    135deg,
+    var(--msm-sidebar-hover, rgba(13, 110, 253, .12)),
+    color-mix(
+      in srgb,
+      var(--msm-sidebar-brand, #0d6efd) 7%,
+      transparent
+    )
+  ) !important;
+
+  border-color: color-mix(
+    in srgb,
+    var(--msm-sidebar-brand, #0d6efd) 25%,
+    transparent
+  );
+
+  box-shadow: 0 4px 12px color-mix(
+    in srgb,
+    var(--msm-sidebar-brand, #0d6efd) 12%,
+    transparent
+  );
+
+  transform: translateX(3px);
+}
+
+.app-sidebar .side-link:hover i,
+.app-sidebar .side-link:hover svg {
+  color: var(--msm-sidebar-brand, #0d6efd) !important;
+  transform: scale(1.08);
+}
+
+/* Active Menu */
+.app-sidebar .side-link.active,
+.app-sidebar .side-link[aria-current="page"] {
+  color: #fff !important;
+
+  background: linear-gradient(
+    135deg,
+    var(--msm-sidebar-brand, #0d6efd),
+    color-mix(
+      in srgb,
+      var(--msm-sidebar-brand, #0d6efd) 72%,
+      #172554
+    )
+  ) !important;
+
+  border-color: transparent !important;
+
+  box-shadow:
+    0 5px 15px var(--msm-sidebar-active, rgba(13, 110, 253, .25)),
+    inset 0 1px 0 rgba(255, 255, 255, .18);
+}
+
+/* Active Icon */
+.app-sidebar .side-link.active i,
+.app-sidebar .side-link.active svg,
+.app-sidebar .side-link[aria-current="page"] i,
+.app-sidebar .side-link[aria-current="page"] svg {
+  color: #fff !important;
+}
+
+/* Active Hover */
+.app-sidebar .side-link.active:hover,
+.app-sidebar .side-link[aria-current="page"]:hover {
+  color: #fff !important;
+  filter: brightness(1.08);
+  transform: translateX(3px);
+}
+
+.app-sidebar .side-link.active:hover i,
+.app-sidebar .side-link.active:hover svg,
+.app-sidebar .side-link[aria-current="page"]:hover i,
+.app-sidebar .side-link[aria-current="page"]:hover svg {
+  color: #fff !important;
+  transform: scale(1.08);
+}
+
+/* Keyboard Accessibility */
+.app-sidebar .side-link:focus-visible {
+  outline: 2px solid var(--msm-sidebar-brand, #0d6efd);
+  outline-offset: 2px;
+}
+
+/* Dark Mode */
+[data-bs-theme="dark"] .app-sidebar .side-link {
+  color: var(--bs-body-color);
+}
+
+[data-bs-theme="dark"] .app-sidebar .side-link:hover {
+  color: var(--msm-sidebar-brand, #0d6efd) !important;
+
+  background: color-mix(
+    in srgb,
+    var(--msm-sidebar-brand, #0d6efd) 18%,
+    var(--bs-body-bg)
+  ) !important;
+
+  border-color: color-mix(
+    in srgb,
+    var(--msm-sidebar-brand, #0d6efd) 35%,
+    transparent
+  );
+}
+
+[data-bs-theme="dark"] .app-sidebar .side-link.active,
+[data-bs-theme="dark"] .app-sidebar .side-link[aria-current="page"] {
+  color: #fff !important;
+}
+
+[data-bs-theme="dark"] .app-sidebar .side-link.active i,
+[data-bs-theme="dark"] .app-sidebar .side-link.active svg,
+[data-bs-theme="dark"] .app-sidebar .side-link[aria-current="page"] i,
+[data-bs-theme="dark"] .app-sidebar .side-link[aria-current="page"] svg {
+  color: #fff !important;
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .app-sidebar .side-link,
+  .app-sidebar .side-link i,
+  .app-sidebar .side-link svg {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* =========================================================
+   MSM SIDEBAR SETTINGS
+   Modern Gradient Dropdown UI
+   Header Button + Settings Panel
+========================================================= */
+
+.sidebar-settings-dropdown {
+  position: relative;
+}
+
+/* ---------------------------------------------------------
+   1. HEADER SIDEBAR BUTTON
+--------------------------------------------------------- */
+
+.sidebar-settings-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 8px 14px;
+
+  color: #fff;
+  background: linear-gradient(
+    135deg,
+    var(--msm-sidebar-brand, #0d6efd),
+    color-mix(
+      in srgb,
+      var(--msm-sidebar-brand, #0d6efd) 65%,
+      #312e81
+    )
+  );
+
+  border: 1px solid transparent;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px var(--msm-sidebar-active, rgba(13, 110, 253, .25));
+
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+
+  transition:
+    transform .25s ease,
+    box-shadow .25s ease,
+    filter .25s ease;
+}
+
+.sidebar-settings-button > i:first-child {
+  font-size: 16px;
+}
+
+.sidebar-settings-button:hover {
+  color: #fff;
+  filter: brightness(1.09);
+  transform: translateY(-2px);
+  box-shadow: 0 7px 18px var(--msm-sidebar-active, rgba(13, 110, 253, .3));
+}
+
+.sidebar-settings-button[aria-expanded="true"] {
+  color: #fff;
+  filter: brightness(1.08);
+  box-shadow:
+    0 0 0 3px var(--msm-sidebar-hover, rgba(13, 110, 253, .15)),
+    0 6px 16px var(--msm-sidebar-active, rgba(13, 110, 253, .25));
+}
+
+.sidebar-settings-button:focus-visible {
+  outline: 2px solid var(--msm-sidebar-brand, #0d6efd);
+  outline-offset: 3px;
+}
+
+.sidebar-settings-chevron {
+  font-size: 10px;
+  opacity: .85;
+  transition: transform .25s ease;
+}
+
+.sidebar-settings-button[aria-expanded="true"] .sidebar-settings-chevron {
+  transform: rotate(180deg);
+}
+
+/* ---------------------------------------------------------
+   2. DROPDOWN PANEL
+--------------------------------------------------------- */
+
+.sidebar-settings-menu {
+  width: 330px;
+  min-width: 330px;
+  padding: 12px;
+  margin-top: 10px !important;
+
+  color: var(--bs-body-color);
+  background: color-mix(
+    in srgb,
+    var(--bs-body-bg) 94%,
+    transparent
+  );
+
+  border: 1px solid var(--bs-border-color);
+  border-radius: 18px;
+
+  box-shadow:
+    0 18px 45px rgba(0, 0, 0, .13),
+    0 3px 10px rgba(0, 0, 0, .05);
+
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+
+  overflow: hidden;
+}
+
+/* Bootstrap visible dropdown */
+.sidebar-settings-menu.show {
+  animation: msmSidebarMenuShow .22s ease;
+}
+
+@keyframes msmSidebarMenuShow {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ---------------------------------------------------------
+   3. DROPDOWN HEADER
+--------------------------------------------------------- */
+
+.sidebar-settings-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  padding: 12px 10px 16px;
+  margin-bottom: 12px;
+
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.sidebar-settings-heading-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+
+  color: #fff;
+  background: linear-gradient(
+    135deg,
+    var(--msm-sidebar-brand, #0d6efd),
+    color-mix(
+      in srgb,
+      var(--msm-sidebar-brand, #0d6efd) 60%,
+      #312e81
+    )
+  );
+
+  border-radius: 13px;
+  box-shadow: 0 5px 12px var(--msm-sidebar-active, rgba(13, 110, 253, .2));
+}
+
+.sidebar-settings-heading-icon i {
+  font-size: 19px;
+}
+
+.sidebar-settings-heading > div:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sidebar-settings-heading strong {
+  font-size: 14px;
+  color: var(--bs-body-color);
+}
+
+.sidebar-settings-heading small {
+  font-size: 12px;
+  color: var(--bs-secondary-color);
+}
+
+/* ---------------------------------------------------------
+   4. SETTINGS SECTIONS
+--------------------------------------------------------- */
+
+.sidebar-settings-section {
+  padding: 10px;
+  margin-bottom: 10px;
+
+  background: var(--bs-tertiary-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: 13px;
+}
+
+.sidebar-settings-section:last-child {
+  margin-bottom: 0;
+}
+
+/* ---------------------------------------------------------
+   5. SHOW / HIDE SIDEBAR OPTION
+--------------------------------------------------------- */
+
+.sidebar-visibility-option {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+
+  width: 100%;
+  padding: 9px;
+
+  text-align: left;
+  color: var(--bs-body-color);
+  background: transparent;
+
+  border: 1px solid transparent;
+  border-radius: 10px;
+
+  cursor: pointer;
+
+  transition:
+    background .2s ease,
+    border-color .2s ease,
+    transform .2s ease;
+}
+
+.sidebar-visibility-option:hover {
+  background: var(--msm-sidebar-hover, rgba(13, 110, 253, .12));
+  border-color: color-mix(
+    in srgb,
+    var(--msm-sidebar-brand, #0d6efd) 22%,
+    transparent
+  );
+  transform: translateY(-1px);
+}
+
+.sidebar-settings-option-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+
+  color: var(--msm-sidebar-brand, #0d6efd);
+  background: var(--msm-sidebar-hover, rgba(13, 110, 253, .12));
+
+  border-radius: 10px;
+  font-size: 17px;
+}
+
+.sidebar-settings-option-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sidebar-settings-option-text strong {
+  font-size: 13px;
+  color: var(--bs-body-color);
+}
+
+.sidebar-settings-option-text small {
+  font-size: 11px;
+  color: var(--bs-secondary-color);
+}
+
+.sidebar-toggle-icon {
+  font-size: 25px;
+  color: var(--msm-sidebar-brand, #0d6efd);
+  transition: transform .2s ease;
+}
+
+.sidebar-visibility-option:hover .sidebar-toggle-icon {
+  transform: scale(1.1);
+}
+
+/* ---------------------------------------------------------
+   6. COLOR PALETTE HEADER
+--------------------------------------------------------- */
+
+.sidebar-color-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+
+  margin-bottom: 13px;
+  color: var(--bs-body-color);
+}
+
+.sidebar-color-heading > span:first-child {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sidebar-color-heading > span:first-child i {
+  color: var(--msm-sidebar-brand, #0d6efd);
+}
+
+.sidebar-color-current {
+  padding: 4px 9px;
+
+  color: var(--msm-sidebar-brand, #0d6efd);
+  background: var(--msm-sidebar-hover, rgba(13, 110, 253, .12));
+
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* ---------------------------------------------------------
+   7. COLOR SWATCH GRID
+--------------------------------------------------------- */
+
+.sidebar-color-palette {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 11px;
+  padding: 4px 2px 8px;
+}
+
+.sidebar-color-swatch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 100%;
+  aspect-ratio: 1;
+  max-width: 39px;
+  justify-self: center;
+
+  padding: 0;
+  color: #fff;
+  background: var(--swatch-color);
+
+  border: 3px solid transparent;
+  border-radius: 12px;
+
+  box-shadow: 0 2px 5px rgba(0, 0, 0, .12);
+
+  cursor: pointer;
+
+  transition:
+    transform .2s ease,
+    box-shadow .2s ease,
+    border-color .2s ease;
+}
+
+.sidebar-color-swatch:hover {
+  transform: scale(1.13);
+  box-shadow: 0 5px 12px rgba(0, 0, 0, .2);
+}
+
+.sidebar-color-swatch.selected {
+  border-color: var(--bs-body-bg);
+  outline: 2px solid var(--swatch-color);
+  outline-offset: 2px;
+  transform: scale(1.05);
+}
+
+.sidebar-color-swatch i {
+  font-size: 16px;
+  font-weight: bold;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .3);
+}
+
+.sidebar-color-swatch:focus-visible {
+  outline: 2px solid var(--msm-sidebar-brand, #0d6efd);
+  outline-offset: 4px;
+}
+
+/* ---------------------------------------------------------
+   8. RESET COLOR BUTTON
+--------------------------------------------------------- */
+
+.sidebar-reset-color {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 12px;
+  margin-top: 13px;
+
+  color: var(--bs-secondary-color);
+  background: var(--bs-body-bg);
+
+  border: 1px solid var(--bs-border-color);
+  border-radius: 9px;
+
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition:
+    color .2s ease,
+    background .2s ease,
+    border-color .2s ease,
+    transform .2s ease;
+}
+
+.sidebar-reset-color:hover {
+  color: var(--msm-sidebar-brand, #0d6efd);
+  background: var(--msm-sidebar-hover, rgba(13, 110, 253, .12));
+  border-color: var(--msm-sidebar-brand, #0d6efd);
+  transform: translateY(-1px);
+}
+
+.sidebar-reset-color i {
+  font-size: 14px;
+}
+
+/* ---------------------------------------------------------
+   9. DARK MODE
+--------------------------------------------------------- */
+
+[data-bs-theme="dark"] .sidebar-settings-menu {
+  background: color-mix(
+    in srgb,
+    var(--bs-body-bg) 96%,
+    transparent
+  );
+
+  box-shadow:
+    0 18px 45px rgba(0, 0, 0, .38),
+    0 3px 10px rgba(0, 0, 0, .2);
+}
+
+[data-bs-theme="dark"] .sidebar-settings-section {
+  background: color-mix(
+    in srgb,
+    var(--bs-tertiary-bg) 90%,
+    transparent
+  );
+}
+
+[data-bs-theme="dark"] .sidebar-reset-color {
+  background: var(--bs-body-bg);
+}
+
+/* ---------------------------------------------------------
+   10. RESPONSIVE
+--------------------------------------------------------- */
+
+@media (max-width: 576px) {
+  .sidebar-settings-menu {
+    width: min(330px, calc(100vw - 24px));
+    min-width: min(330px, calc(100vw - 24px));
+  }
+
+  .sidebar-settings-button {
+    min-height: 40px;
+    padding: 8px 10px;
+    gap: 7px;
+  }
+
+  .sidebar-color-palette {
+    gap: 12px;
+  }
+}
+
+/* ---------------------------------------------------------
+   11. REDUCED MOTION
+--------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-settings-button,
+  .sidebar-settings-menu,
+  .sidebar-visibility-option,
+  .sidebar-toggle-icon,
+  .sidebar-color-swatch,
+  .sidebar-reset-color {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* =========================================================
+   MSM APP — MAIN RESPONSIVE LAYOUT
+   Desktop / Tablet / Mobile
+========================================================= */
+
+/* Main Application Shell */
+.app-shell {
+  display: flex;
+  width: 100%;
+  min-height: 100vh;
+  overflow-x: clip;
+}
+
+/* Sidebar */
+.app-sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex: 0 0 260px;
+  flex-direction: column;
+  width: 260px;
+  min-width: 260px;
+  height: 100vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: var(--bs-body-bg);
+  border-right: 1px solid var(--bs-border-color);
+  z-index: 1020;
+  transition:
+    width .28s ease,
+    min-width .28s ease,
+    flex-basis .28s ease,
+    transform .28s ease;
+}
+
+/* Sidebar Navigation */
+.app-sidebar nav {
+  flex: 1;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/* Main Content Area */
+.app-content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: calc(100% - 260px);
+  min-width: 0;
+  min-height: 100vh;
+  overflow-x: clip;
+  transition: width .28s ease, flex .28s ease;
+}
+
+/* Header */
+.app-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 1010;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  min-height: 64px;
+  padding: 10px 18px;
+  background: var(--bs-body-bg);
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+/* Page Content */
+.app-main {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  padding: 20px;
+  overflow-x: clip;
+}
+
+/* Prevent oversized media */
+.app-main img,
+.app-main video,
+.app-main canvas,
+.app-main iframe {
+  max-width: 100%;
+}
+
+/* Allow flex and grid children to shrink */
+.app-main .row,
+.app-main [class*="col-"],
+.app-main .card,
+.app-main .card-body {
+  min-width: 0;
+}
+
+/* Restore Sidebar Button */
+.sidebar-restore-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  color: var(--msm-sidebar-brand, #0d6efd);
+  background: var(--msm-sidebar-hover, rgba(13, 110, 253, .12));
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all .2s ease;
+}
+
+.sidebar-restore-button:hover {
+  color: #fff;
+  background: var(--msm-sidebar-brand, #0d6efd);
+  border-color: var(--msm-sidebar-brand, #0d6efd);
+}
+
+/* =========================================================
+   DESKTOP — 992px AND ABOVE
+========================================================= */
+
+@media (min-width: 992px) {
+  .app-shell.sidebar-hidden .app-sidebar {
+    display: none;
+  }
+
+  .app-shell.sidebar-hidden .app-content {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .app-backdrop {
+    display: none !important;
+  }
+}
+
+/* =========================================================
+   TABLET + MOBILE — BELOW 992px
+========================================================= */
+
+@media (max-width: 991.98px) {
+  .app-shell {
+    display: block;
+    width: 100%;
+    min-height: 100vh;
+  }
+
+  /* Sidebar becomes an off-canvas drawer */
+  .app-sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(280px, 85vw);
+    min-width: 0;
+    height: 100dvh;
+    flex: none;
+    z-index: 1040;
+    transform: translateX(-105%);
+    visibility: hidden;
+    box-shadow: none;
+    transition:
+      transform .28s ease,
+      visibility .28s ease;
+  }
+
+  .app-sidebar.open {
+    transform: translateX(0);
+    visibility: visible;
+    box-shadow: 12px 0 35px rgba(0, 0, 0, .16);
+  }
+
+  /* Mobile backdrop */
+  .app-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1030;
+    background: rgba(0, 0, 0, .48);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+  }
+
+  /* Content always takes full mobile width */
+  .app-content,
+  .app-shell.sidebar-hidden .app-content {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    min-height: 100vh;
+  }
+
+  .app-topbar {
+    min-height: 58px;
+    padding: 9px 12px;
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+
+  .app-main {
+    width: 100%;
+    padding: 16px 12px;
+  }
+}
+
+/* =========================================================
+   SMALL MOBILE
+========================================================= */
+
+@media (max-width: 576px) {
+  .app-topbar {
+    gap: 6px;
+    padding: 8px;
+  }
+
+  .app-topbar h5 {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .app-main {
+    padding: 12px 8px;
+  }
+
+  .app-sidebar {
+    width: min(280px, 88vw);
+  }
+}
+
+/* =========================================================
+   TABLE RESPONSIVE
+========================================================= */
+
+.app-main .table-responsive {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.app-main table {
+  max-width: 100%;
+}
+
+/* =========================================================
+   REDUCED MOTION
+========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .app-sidebar,
+  .app-content,
+  .sidebar-restore-button {
+    transition: none !important;
+  }
+}
+/* =========================================
+   FIX: CONTENT EXPAND WHEN SIDEBAR HIDDEN
+========================================= */
+
+.app-shell {
+  display: flex !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+
+.app-sidebar {
+  flex: 0 0 260px;
+  width: 260px;
+  min-width: 260px;
+  transition: width 0.25s ease, flex-basis 0.25s ease;
+}
+
+.app-content {
+  flex: 1 1 0 !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  transition: width 0.25s ease, flex 0.25s ease;
+}
+
+/* Desktop: Hide sidebar and expand content */
+@media (min-width: 992px) {
+  .app-shell.sidebar-hidden .app-sidebar {
+    display: none !important;
+  }
+
+  .app-shell.sidebar-hidden .app-content {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+}
+
+/* Prevent children from forcing content wider */
+.app-main {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.app-main > * {
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* Mobile */
+@media (max-width: 991.98px) {
+  .app-shell {
+    display: block !important;
+  }
+
+  .app-content,
+  .app-shell.sidebar-hidden .app-content {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
+
+/* =========================================================
+   MSM SIDEBAR - INDEPENDENT COLOR SETTINGS
+========================================================= */
+
+.app-sidebar {
+  background: var(--msm-sidebar-background, var(--bs-body-bg)) !important;
+  color: var(--msm-sidebar-text, var(--bs-body-color));
+}
+
+.app-sidebar .side-heading {
+  color: var(--msm-sidebar-muted, var(--bs-secondary-color));
+}
+
+.app-sidebar .side-link {
+  color: var(--msm-sidebar-text, var(--bs-body-color));
+}
+
+.app-sidebar .side-link:hover {
+  color: var(--msm-sidebar-brand, #0d6efd) !important;
+  background: var(--msm-sidebar-hover, #eff6ff) !important;
+  border-color: color-mix(
+    in srgb,
+    var(--msm-sidebar-brand, #0d6efd) 25%,
+    transparent
+  );
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .08);
+  transform: translateX(3px);
+}
+
+.app-sidebar .side-link.active,
+.app-sidebar .side-link[aria-current="page"] {
+  color: #fff !important;
+  background: var(--msm-sidebar-active-color, #0d6efd) !important;
+  border-color: transparent !important;
+  box-shadow:
+    0 5px 15px var(--msm-sidebar-active, rgba(13, 110, 253, .25)),
+    inset 0 1px 0 rgba(255, 255, 255, .18);
+}
+
+/* Sidebar color preview */
+.sidebar-color-preview {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border: 2px solid var(--bs-border-color);
+  border-radius: 7px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, .12);
+}
+
+/* Sidebar settings dropdown */
+.sidebar-settings-menu {
+  max-height: min(80vh, 720px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sidebar-settings-section {
+  margin-bottom: 10px;
+}
+
+.sidebar-color-palette {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 11px;
+  padding: 4px 2px 8px;
+}
+
+.sidebar-color-swatch {
+  max-width: 39px;
+}
+
+.sidebar-color-swatch.selected {
+  border-color: var(--bs-body-bg);
+  outline: 2px solid var(--swatch-color);
+  outline-offset: 2px;
 }

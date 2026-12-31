@@ -1,23 +1,7 @@
+
 <?php
 
-return [
-
-    /*
-    |--------------------------------------------------------------------------
-    | Third Party Services
-    |--------------------------------------------------------------------------
-    |
-    | This file is for storing the credentials for third party services such
-    | as Resend, Postmark, AWS, and more. This file provides the de facto
-    | location for this type of information, allowing packages to have
-    | a conventional file to locate the various service credentials.
-    |
-    */
-
-   
-
-
-
+ return [
 
     /*
     |--------------------------------------------------------------------------
@@ -45,16 +29,31 @@ return [
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
     ],
-'cloudinary' => [
-    'cloud_name' => env('CLOUDINARY_CLOUD_NAME'),
-    'api_key' => env('CLOUDINARY_API_KEY'),
-    'api_secret' => env('CLOUDINARY_API_SECRET'),
-    'secure' => true,
-],
 
-'telegram' => [
+    'cloudinary' => [
+        'cloud_name' => env('CLOUDINARY_CLOUD_NAME'),
+        'api_key' => env('CLOUDINARY_API_KEY'),
+        'api_secret' => env('CLOUDINARY_API_SECRET'),
+        'secure' => true,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Telegram Bot
+    |--------------------------------------------------------------------------
+    */
+
+    'telegram' => [
     'bot_token' => env('TELEGRAM_BOT_TOKEN'),
-    'chat_id' => env('TELEGRAM_CHAT_ID'),
+
+    // MSM Telegram Group
+    'group_chat_id' => env('TELEGRAM_GROUP_CHAT_ID'),
+
+    // Personal Telegram Chat (default/admin)
+    'personal_chat_id' => env('TELEGRAM_PERSONAL_CHAT_ID'),
+
+    // Telegram Webhook Security
+    'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET'),
 ],
 
 ];
