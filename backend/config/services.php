@@ -1,7 +1,6 @@
-
 <?php
 
- return [
+return [
 
     /*
     |--------------------------------------------------------------------------
@@ -44,16 +43,10 @@
     */
 
     'telegram' => [
-    'bot_token' => env('TELEGRAM_BOT_TOKEN'),
-
-    // MSM Telegram Group
-    'group_chat_id' => env('TELEGRAM_GROUP_CHAT_ID'),
-
-    // Personal Telegram Chat (default/admin)
-    'personal_chat_id' => env('TELEGRAM_PERSONAL_CHAT_ID'),
-
-    // Telegram Webhook Security
-    'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET'),
-],
+        'bot_token' => env('TELEGRAM_BOT_TOKEN'),
+        'group_chat_id' => env('TELEGRAM_GROUP_CHAT_ID'),
+        'personal_chat_id' => env('TELEGRAM_PERSONAL_CHAT_ID'),
+        'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET'),
+    ],
 
 ];
