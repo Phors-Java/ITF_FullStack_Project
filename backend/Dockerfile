@@ -60,10 +60,14 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /var/www/html
+
 COPY certs/isrgrootx1.pem /etc/ssl/certs/isrgrootx1.pem
+
 RUN chmod 644 /etc/ssl/certs/isrgrootx1.pem
+
 COPY --from=dependencies /app/vendor ./vendor
 COPY --from=frontend /app/public/build ./public/build
+
 COPY . .
 
 RUN mkdir -p storage/framework/cache \
@@ -76,4 +80,5 @@ RUN mkdir -p storage/framework/cache \
 
 EXPOSE 10000
 
-CMD ["sh", "-c", "php artisan migrate --path=database/migrations/2030_01_15_000000_create_monthly_reports_tables.php --force && php artisan serve --host=0.0.0.0 --port=${PORT:-10000}"]
+# Run all pending migrations before starting Laravel
+CMD ["sh", "/var/www/html/docker-entrypoint.sh"]

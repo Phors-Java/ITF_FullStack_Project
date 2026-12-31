@@ -738,16 +738,32 @@ Route::post('v1/footer', function (Request $r) {
 | Staff
 |--------------------------------------------------------------------------
 */
+Route::prefix('v1/staff')
+    ->middleware(['auth:sanctum', EnsureUserIsActive::class])
+    ->group(function () {
+        $c = \App\Modules\Staff\Controllers\StaffController::class;
 
-Route::prefix('v1/staff')->middleware(['auth:sanctum', EnsureUserIsActive::class])->group(function () {
-    $c = \App\Modules\Staff\Controllers\StaffController::class;
+        Route::get('/', [$c, 'index']);
+        Route::post('/', [$c, 'store']);
+        Route::post('import', [$c, 'import']);
 
-    Route::get('/', [$c, 'index']);
-    Route::post('/', [$c, 'store']);
-    Route::post('import', [$c, 'import']);
-    Route::put('{id}', [$c, 'update'])->whereNumber('id');
-    Route::delete('{id}', [$c, 'destroy'])->whereNumber('id');
-});
+        Route::post('{id}/telegram-link', [$c, 'createTelegramLink'])
+            ->whereNumber('id');
+
+        Route::put('{id}', [$c, 'update'])->whereNumber('id');
+        Route::delete('{id}', [$c, 'destroy'])->whereNumber('id');
+    });
+
+/*
+|--------------------------------------------------------------------------
+| Telegram Webhook (Public endpoint)
+|--------------------------------------------------------------------------
+*/
+
+Route::post(
+    'telegram/webhook',
+    [\App\Modules\Staff\Controllers\TelegramWebhookController::class, 'handle']
+);
 
 /*
 |--------------------------------------------------------------------------

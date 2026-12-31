@@ -18,7 +18,10 @@ class RepairTelegramService
         string $source
     ): void {
         $token = (string) config('services.telegram.bot_token');
-        $chatId = (string) config('services.telegram.chat_id');
+      $chatId = (string) (
+    config('services.telegram.group_chat_id')
+    ?: config('services.telegram.chat_id')
+);
 
         if ($token === '' || $chatId === '') {
             Log::warning(
